@@ -11,7 +11,7 @@
 #       features: []
 #       linker-name:
 #         features: []
-from test_common import create_feature_rule_node_list, create_feature_str_list, create_linker_override_node, create_linker_override_node_1, create_only_one_rule, create_str_list
+from test_common import create_feature_rule_node_list, create_feature_str_list, create_linker_override_node, create_linker_override_node_1, create_linker_override_node_a, create_only_one_rule, create_str_list
 from toolchain.nodes.compiler_nodes import CompilerFeatureNode
 from toolchain.nodes.feature_node import FeatureRuleNodeList
 
@@ -842,6 +842,76 @@ def test_extends_linker_override_1():
     assert ld.features.values == set(["CF2", "CF3", "LDF1"])
     assert ld.features.remove_modifiers.values == set(["LDF2"]) 
 
+def test_extends_linker_override_2():
+    onlyone_rule = create_only_one_rule("one rule F3", "OnlyOne F3", ["L0_F3", "L1_F3", "L2_F3"])
+    feature_rule_list = create_feature_rule_node_list([onlyone_rule])
+       
+    # feature level 0
+    feature_level_0 = CompilerFeatureNode("level 0")
+    feature_level_0.description = "feature level 0"
+    feature_level_0.linkers = create_linker_override_node_1()
+
+    feature_level_0 = feature_level_0.resolve_extends(CompilerFeatureNode("root"), {},feature_rule_list).unwrap()
+
+    # feature level 1
+    feature_level_1 = CompilerFeatureNode("level_1")
+    feature_level_1.description = "feature level 1"
+    feature_level_1.linkers = create_linker_override_node_1()
+    feature_level_1 = feature_level_1.resolve_extends(feature_level_0,{}, feature_rule_list).unwrap()
+
+    assert feature_level_1.name == "level_1"
+    assert feature_level_1.description == "feature level 1"
+    assert feature_level_1.flags.override == False
+    assert feature_level_1.flags.values == set()
+    assert feature_level_1.flags.remove_modifiers.values == set()
+    assert feature_level_1.features.override == False
+    assert feature_level_1.features.values == set()
+    assert feature_level_1.features.remove_modifiers.values == set()
+    assert feature_level_1.linkers.common_linker.flags.override == False
+    assert feature_level_1.linkers.common_linker.flags.values == set(["C2"])
+    assert feature_level_1.linkers.common_linker.flags.remove_modifiers.values == set(["C1", "C3"])
+    assert feature_level_1.linkers.common_linker.features.override == False
+    assert feature_level_1.linkers.common_linker.features.values == set(["CF2"])
+    assert feature_level_1.linkers.common_linker.features.remove_modifiers.values == set(["CF1", "CF3"])
+    ld = feature_level_1.linkers.linker_overrides.get("ld")
+    assert ld
+    assert ld.flags.override == False
+    assert ld.flags.values == set(["C2", "C3", "LD1"])
+    assert ld.flags.remove_modifiers.values == set(["LD2"]) 
+    assert ld.features.override == False
+    assert ld.features.values == set(["CF2", "CF3", "LDF1"])
+    assert ld.features.remove_modifiers.values == set(["LDF2"]) 
+
+    # feature level 2
+    feature_level_a = CompilerFeatureNode("level_2")
+    feature_level_a.description = "feature level 2"
+    feature_level_a.linkers = create_linker_override_node_a()
+    feature_level_a = feature_level_a.resolve_extends(feature_level_1, {},feature_rule_list).unwrap()
+
+    assert feature_level_a.name == "level_2"
+    assert feature_level_a.description == "feature level 2"
+    assert feature_level_a.flags.override == False
+    assert feature_level_a.flags.values == set()
+    assert feature_level_a.flags.remove_modifiers.values == set()
+    assert feature_level_a.features.override == False
+    assert feature_level_a.features.values == set()
+    assert feature_level_a.features.remove_modifiers.values == set()
+    assert feature_level_a.linkers.common_linker.flags.override == False
+    assert feature_level_a.linkers.common_linker.flags.values == set(["AC3", "AC4"])
+    assert feature_level_a.linkers.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
+    assert feature_level_a.linkers.common_linker.features.override == False
+    assert feature_level_a.linkers.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert feature_level_a.linkers.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
+    ld = feature_level_a.linkers.linker_overrides.get("ld")
+    assert ld
+    assert ld.flags.override == False
+    assert ld.flags.values == set(["C2", "C3", "LD1", "ALD1", "ALD3", "AC3"])
+    assert ld.flags.remove_modifiers.values == set(["ALD2", "AC4"]) 
+    assert ld.features.override == False
+    assert ld.features.values == set(["CF2", "CF3", "LDF1", "ALDF1", "ALDF3", "ACF3"])
+    assert ld.features.remove_modifiers.values == set(["ALDF2", "ACF4"]) 
+
+
 def test_extends_compiler_feature_node() :
     
     test_extends_parent_empty_1()
@@ -865,3 +935,4 @@ def test_extends_compiler_feature_node() :
     test_extends_8()
 
     test_extends_linker_override_1()
+    test_extends_linker_override_2()

@@ -1,4 +1,4 @@
-from test_common import create_feature_str_list, create_linker_override_node_a, create_specific_linker_override_node, create_str_list, create_linker_override_node, create_linker_override_node_1
+from test_common import create_feature_str_list, create_linker_override_node_a_1, create_specific_linker_override_node, create_str_list, create_linker_override_node, create_linker_override_node_L0
 from toolchain.nodes.linker_nodes import LinkersOverrideNode
 
 
@@ -112,44 +112,44 @@ def create_4() -> LinkersOverrideNode:
 
 def test_1() :
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
     # Validate result
     assert extended_base_linker_node.common_linker.flags.override == False
-    assert extended_base_linker_node.common_linker.flags.values == set(["C2"])
-    assert extended_base_linker_node.common_linker.flags.remove_modifiers.values == set(["C1", "C3"])
+    assert extended_base_linker_node.common_linker.flags.values == set(["CL0_2"])
+    assert extended_base_linker_node.common_linker.flags.remove_modifiers.values == set(["CL0_1", "CL0_3"])
     assert extended_base_linker_node.common_linker.features.override == False
-    assert extended_base_linker_node.common_linker.features.values == set(["CF2"])
-    assert extended_base_linker_node.common_linker.features.remove_modifiers.values == set(["CF1", "CF3"])
+    assert extended_base_linker_node.common_linker.features.values == set(["CL0_F2"])
+    assert extended_base_linker_node.common_linker.features.remove_modifiers.values == set(["CL0_F1", "CL0_F3"])
     ld = extended_base_linker_node.linker_overrides.get("ld")
     assert ld
     assert ld.flags.override == False
-    assert ld.flags.values == set(["C2", "C3", "LD1"])
-    assert ld.flags.remove_modifiers.values == set(["LD2"]) 
+    assert ld.flags.values == set(["CL0_2", "CL0_3", "LDL0_1"])
+    assert ld.flags.remove_modifiers.values == set(["LDL0_2"]) 
     assert ld.features.override == False
-    assert ld.features.values == set(["CF2", "CF3", "LDF1"])
-    assert ld.features.remove_modifiers.values == set(["LDF2"]) 
+    assert ld.features.values == set(["CL0_F2", "CL0_F3", "LDL0_F1"])
+    assert ld.features.remove_modifiers.values == set(["LDL0_F2"]) 
 
 def test_2() :
     # linkers:
@@ -276,27 +276,27 @@ def test_4() :
 
 def test_empty_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
     
     # child 'linkers:' extends extended_base_linker_node
@@ -321,11 +321,11 @@ def test_empty_extends_1():
     ld = result.linker_overrides.get("ld")
     assert ld
     assert ld.flags.override == False
-    assert ld.flags.values == set(["C2", "C3", "LD1"])
-    assert ld.flags.remove_modifiers.values == set(["LD2"]) 
+    assert ld.flags.values == set(["CL0_2", "CL0_3", "LDL0_1"])
+    assert ld.flags.remove_modifiers.values == set(["LDL0_2"]) 
     assert ld.features.override == False
-    assert ld.features.values == set(["CF2", "CF3", "LDF1"])
-    assert ld.features.remove_modifiers.values == set(["LDF2"]) 
+    assert ld.features.values == set(["CL0_F2", "CL0_F3", "LDL0_F1"])
+    assert ld.features.remove_modifiers.values == set(["LDL0_F2"]) 
 
 def test_empty_extends_2():
     # linkers:
@@ -576,27 +576,27 @@ def test_common_only_2():
 
 def test_common_only_1_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
     # child 'linkers:' extends extended_base_linker_node
@@ -630,10 +630,10 @@ def test_common_only_1_extends_1():
     assert ld
     assert ld.flags.override == False
     assert ld.flags.values == set(["E0", "E3"])
-    assert ld.flags.remove_modifiers.values == set(["LD2"]) 
+    assert ld.flags.remove_modifiers.values == set(["LDL0_2"]) 
     assert ld.features.override == False
     assert ld.features.values == set(["EF0", "EF3"])
-    assert ld.features.remove_modifiers.values == set(["LDF2"]) 
+    assert ld.features.remove_modifiers.values == set(["LDL0_F2"]) 
 
 def test_common_only_1_extends_2():
     # linkers:
@@ -820,27 +820,27 @@ def test_common_only_1_extends_4():
 
 def test_common_only_2_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: []
-    #   features: [CF2] # Override = False
-    #   remove-features: []
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
     # child 'linkers:' extends extended_base_linker_node
@@ -873,11 +873,11 @@ def test_common_only_2_extends_1():
     ld = result.linker_overrides.get("ld")
     assert ld
     assert ld.flags.override == False
-    assert ld.flags.values == set(["C2", "LD1", "C3", "E3"])
-    assert ld.flags.remove_modifiers.values == set(["LD2"]) 
+    assert ld.flags.values == set(["CL0_2", "LDL0_1", "CL0_3", "E3"])
+    assert ld.flags.remove_modifiers.values == set(["LDL0_2"]) 
     assert ld.features.override == False
-    assert ld.features.values == set(["CF2", "LDF1", "CF3", "EF3"])
-    assert ld.features.remove_modifiers.values == set(["LDF2"]) 
+    assert ld.features.values == set(["CL0_F2", "LDL0_F1", "CL0_F3", "EF3"])
+    assert ld.features.remove_modifiers.values == set(["LDL0_F2"]) 
 
 def test_common_only_2_extends_2():
     # linkers:
@@ -1169,27 +1169,27 @@ def create_d():
 
 def test_a_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
   
@@ -1204,7 +1204,7 @@ def test_a_extends_1():
     #     remove-flags: [ALD2, AC4]
     #     features: [ALDF1, ALDF2, ALDF3]  # Override = False
     #     remove-features: [ALDF2, ACF4]
-    child_linker_node = create_linker_override_node_a()
+    child_linker_node = create_linker_override_node_a_1()
 
     # child
     # linkers: (Extended)
@@ -1229,35 +1229,35 @@ def test_a_extends_1():
     ld = result.linker_overrides.get("ld")
     assert ld
     assert ld.flags.override == False
-    assert ld.flags.values == set(["C2", "LD1", "C3", "ALD1", "ALD3", "AC3"])
+    assert ld.flags.values == set(["CL0_2", "LDL0_1", "CL0_3", "ALD1", "ALD3", "AC3"])
     assert ld.flags.remove_modifiers.values == set(["ALD2", "AC4"]) 
     assert ld.features.override == False
-    assert ld.features.values == set(["CF2", "LDF1", "CF3", "ACF3", "ALDF1", "ALDF3"])
+    assert ld.features.values == set(["CL0_F2", "LDL0_F1", "CL0_F3", "ACF3", "ALDF1", "ALDF3"])
     assert ld.features.remove_modifiers.values == set(["ALDF2", "ACF4"]) 
 
 def test_b_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
   
@@ -1305,27 +1305,27 @@ def test_b_extends_1():
 
 def test_c_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
   
@@ -1373,27 +1373,27 @@ def test_c_extends_1():
 
 def test_d_extends_1():
     # linkers:
-    #   flags: [C1, C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF1, CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [LD1, C3, LD2] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [LDF1, CF3, LDF2] # Override = False
-    #     remove-features: [LDF2]
-    base_linker_node = create_linker_override_node_1()
+    #   flags: [CL0_1, CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F1, CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+    #       remove-features: [LDL0_F2] 
+    base_linker_node = create_linker_override_node_L0()
 
     #  linkers: (Extended)
-    #   flags: [C2] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [CF2] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3] # Override = False
-    #     remove-features: [LDF2]
+    #   flags: [CL0_2] # Override = False
+    #   remove-flags: [CL0_1, CL0_3]
+    #   features: [CL0_F2] # Override = False
+    #   remove-features: [CL0_F1, CL0_F3]
+    #     ld:
+    #       flags: [LDL0_1, CL0_3] # Override = False
+    #       remove-flags: [LDL0_2] 
+    #       features: [LDL0_F1, CL0_F3] # Override = False
+    #       remove-features: [LDL0_F2] 
     extended_base_linker_node = base_linker_node.resolve_extends(None, {}).unwrap()
 
     # child 'linkers:' extends extended_base_linker_node
@@ -1474,7 +1474,7 @@ def test_a_extends_2():
     #     remove-flags: [ALD2, AC4]
     #     features: [ALDF1, ALDF2, ALDF3]  # Override = False
     #     remove-features: [ALDF2, ACF4]
-    child_linker_node = create_linker_override_node_a()
+    child_linker_node = create_linker_override_node_a_1()
 
     # child
     # linkers: (Extended)
@@ -1743,7 +1743,7 @@ def test_a_extends_3():
     #     remove-flags: [ALD2, AC4]
     #     features: [ALDF1, ALDF2, ALDF3]  # Override = False
     #     remove-features: [ALDF2, ACF4]
-    child_linker_node = create_linker_override_node_a()
+    child_linker_node = create_linker_override_node_a_1()
 
     # child
     # linkers: (Extended)
@@ -2011,7 +2011,7 @@ def test_a_extends_4():
     #     remove-flags: [ALD2, AC4]
     #     features: [ALDF1, ALDF2, ALDF3]  # Override = False
     #     remove-features: [ALDF2, ACF4]
-    child_linker_node = create_linker_override_node_a()
+    child_linker_node = create_linker_override_node_a_1()
 
     # child
     # linkers: (Extended)
@@ -2269,7 +2269,7 @@ def test_a_extends_common_only_1():
     #     remove-flags: [ALD2, AC4]
     #     features: [ALDF1, ALDF2, ALDF3]  # Override = False
     #     remove-features: [ALDF2, ACF4]
-    child_linker_node = create_linker_override_node_a()
+    child_linker_node = create_linker_override_node_a_1()
 
     # child
     # linkers: (Extended)
@@ -2497,7 +2497,7 @@ def test_a_extends_common_only_2():
     #     remove-flags: [ALD2, AC4]
     #     features: [ALDF1, ALDF2, ALDF3]  # Override = False
     #     remove-features: [ALDF2, ACF4]
-    child_linker_node = create_linker_override_node_a()
+    child_linker_node = create_linker_override_node_a_1()
 
     # child
     # linkers: (Extended)

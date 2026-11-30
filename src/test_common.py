@@ -94,44 +94,116 @@ def create_compiler_feature_node_list(features : list[CompilerFeatureNode]):
     return feature_list
 
 
-def create_linker_override_node_1() -> LinkersOverrideNode :
+def create_linker_override_node_L0(override_common = False, override_ld = False) -> LinkersOverrideNode :
     """  
     linkers:
-      flags: [C1, C2] # Override = False
-      remove-flags: [C1, C3]
-      features: [CF1, CF2] # Override = False
-      remove-features: [CF1, CF3]
+      flags: [CL0_1, CL0_2] # Override = False
+      remove-flags: [CL0_1, CL0_3]
+      features: [CL0_F1, CL0_F2] # Override = False
+      remove-features: [CL0_F1, CL0_F3]
         ld:
-          flags: [LD1, C3, LD2] # Override = False
-          remove-flags: [LD2] 
-          features: [LDF1, CF3, LDF2] # Override = False
-          remove-features: [LDF2] 
+          flags: [LDL0_1, CL0_3, LDL0_2] # Override = False
+          remove-flags: [LDL0_2] 
+          features: [LDL0_F1, CL0_F3, LDL0_F2] # Override = False
+          remove-features: [LDL0_F2] 
     """
-    common_flag = create_str_list(False, ["C1", "C2"], ["C1", "C3"])
-    common_features = create_feature_str_list(False, ["CF1", "CF2"], ["CF1", "CF3"])
-    ld_flags = create_str_list(False, ["LD1", "C3", "LD2"], ["LD2"])
-    ld_features = create_feature_str_list(False, ["LDF1", "CF3", "LDF2"], ["LDF2"])
+    common_flag = create_str_list(override_common, ["CL0_1", "CL0_2"], ["CL0_1", "CL0_3"])
+    common_features = create_feature_str_list(override_common, ["CL0_F1", "CL0_F2"], ["CL0_F1", "CL0_F3"])
+    ld_flags = create_str_list(override_ld, ["LDL0_1", "CL0_3", "LDL0_2"], ["LDL0_2"])
+    ld_features = create_feature_str_list(override_ld, ["LDL0_F1", "CL0_F3", "LDL0_F2"], ["LDL0_F2"])
     ld_linker = create_specific_linker_override_node("ld", ld_flags, ld_features)
     linker_override_node = create_linker_override_node(common_flag, common_features, ld_linker)
 
-    assert linker_override_node.common_linker.flags.override == False
-    assert linker_override_node.common_linker.flags.values == set(["C1", "C2"])
-    assert linker_override_node.common_linker.flags.remove_modifiers.values == set(["C1", "C3"])
-    assert linker_override_node.common_linker.features.override == False
-    assert linker_override_node.common_linker.features.values == set(["CF1", "CF2"])
-    assert linker_override_node.common_linker.features.remove_modifiers.values == set(["CF1", "CF3"])
+    assert linker_override_node.common_linker.flags.override == override_common
+    assert linker_override_node.common_linker.flags.values == set(["CL0_1", "CL0_2"])
+    assert linker_override_node.common_linker.flags.remove_modifiers.values == set(["CL0_1", "CL0_3"])
+    assert linker_override_node.common_linker.features.override == override_common
+    assert linker_override_node.common_linker.features.values == set(["CL0_F1", "CL0_F2"])
+    assert linker_override_node.common_linker.features.remove_modifiers.values == set(["CL0_F1", "CL0_F3"])
     ld = linker_override_node.linker_overrides.get("ld")
     assert ld
-    assert ld.flags.override == False
-    assert ld.flags.values == set(["LD1", "C3", "LD2"])
-    assert ld.flags.remove_modifiers.values == set(["LD2"]) 
-    assert ld.features.override == False
-    assert ld.features.values == set(["LDF1", "CF3", "LDF2"])
-    assert ld.features.remove_modifiers.values == set(["LDF2"]) 
+    assert ld.flags.override == override_ld
+    assert ld.flags.values == set(["LDL0_1", "CL0_3", "LDL0_2"])
+    assert ld.flags.remove_modifiers.values == set(["LDL0_2"]) 
+    assert ld.features.override == override_ld
+    assert ld.features.values == set(["LDL0_F1", "CL0_F3", "LDL0_F2"])
+    assert ld.features.remove_modifiers.values == set(["LDL0_F2"]) 
     return linker_override_node
 
+def create_linker_override_node_L1(override_common = False, override_ld = False) -> LinkersOverrideNode :
+    """  
+    linkers:
+      flags: [CL1_1, CL1_2] # Override = False
+      remove-flags: [CL1_1, CL1_3]
+      features: [CL1_F1, CL1_F2] # Override = False
+      remove-features: [CL1_F1, CL1_F3]
+        ld:
+          flags: [LDL1_1, CL1_3, LDL1_2] # Override = False
+          remove-flags: [LDL1_2] 
+          features: [LDL1_F1, CL1_F3, LDL1_F2] # Override = False
+          remove-features: [LDL1_F2] 
+    """
+    common_flag = create_str_list(override_common, ["CL1_1", "CL1_2"], ["CL1_1", "CL1_3"])
+    common_features = create_feature_str_list(override_common, ["CL1_F1", "CL1_F2"], ["CL1_F1", "CL1_F3"])
+    ld_flags = create_str_list(override_ld, ["LDL1_1", "CL1_3", "LDL1_2"], ["LDL1_2"])
+    ld_features = create_feature_str_list(override_ld, ["LDL1_F1", "CL1_F3", "LDL1_F2"], ["LDL1_F2"])
+    ld_linker = create_specific_linker_override_node("ld", ld_flags, ld_features)
+    linker_override_node = create_linker_override_node(common_flag, common_features, ld_linker)
 
-def create_linker_override_node_a() -> LinkersOverrideNode:
+    assert linker_override_node.common_linker.flags.override == override_common
+    assert linker_override_node.common_linker.flags.values == set(["CL1_1", "CL1_2"])
+    assert linker_override_node.common_linker.flags.remove_modifiers.values == set(["CL1_1", "CL1_3"])
+    assert linker_override_node.common_linker.features.override == override_common
+    assert linker_override_node.common_linker.features.values == set(["CL1_F1", "CL1_F2"])
+    assert linker_override_node.common_linker.features.remove_modifiers.values == set(["CL1_F1", "CL1_F3"])
+    ld = linker_override_node.linker_overrides.get("ld")
+    assert ld
+    assert ld.flags.override == override_ld
+    assert ld.flags.values == set(["LDL1_1", "CL1_3", "LDL1_2"])
+    assert ld.flags.remove_modifiers.values == set(["LDL1_2"]) 
+    assert ld.features.override == override_ld
+    assert ld.features.values == set(["LDL1_F1", "CL1_F3", "LDL1_F2"])
+    assert ld.features.remove_modifiers.values == set(["LDL1_F2"]) 
+    return linker_override_node
+
+def create_linker_override_node_L2(override_common = False, override_ld = False) -> LinkersOverrideNode :
+    """  
+    linkers:
+      flags: [CL2_1, CL2_2] # Override = False
+      remove-flags: [CL2_1, CL2_3]
+      features: [CL2_F1, CL2_F2] # Override = False
+      remove-features: [CL2_F1, CL2_F3]
+        ld:
+          flags: [LDL2_1, CL2_3, LDL2_2] # Override = False
+          remove-flags: [LDL2_2] 
+          features: [LDL2_F1, CL2_F3, LDL2_F2] # Override = False
+          remove-features: [LDL2_F2] 
+    """
+    common_flag = create_str_list(override_common, ["CL2_1", "CL2_2"], ["CL2_1", "CL2_3"])
+    common_features = create_feature_str_list(override_common, ["CL2_F1", "CL2_F2"], ["CL2_F1", "CL2_F3"])
+    ld_flags = create_str_list(override_ld, ["LDL2_1", "CL2_3", "LDL2_2"], ["LDL2_2"])
+    ld_features = create_feature_str_list(override_ld, ["LDL2_F1", "CL2_F3", "LDL2_F2"], ["LDL2_F2"])
+    ld_linker = create_specific_linker_override_node("ld", ld_flags, ld_features)
+    linker_override_node = create_linker_override_node(common_flag, common_features, ld_linker)
+
+    assert linker_override_node.common_linker.flags.override == override_common
+    assert linker_override_node.common_linker.flags.values == set(["CL2_1", "CL2_2"])
+    assert linker_override_node.common_linker.flags.remove_modifiers.values == set(["CL2_1", "CL2_3"])
+    assert linker_override_node.common_linker.features.override == override_common
+    assert linker_override_node.common_linker.features.values == set(["CL2_F1", "CL2_F2"])
+    assert linker_override_node.common_linker.features.remove_modifiers.values == set(["CL2_F1", "CL2_F3"])
+    ld = linker_override_node.linker_overrides.get("ld")
+    assert ld
+    assert ld.flags.override == override_ld
+    assert ld.flags.values == set(["LDL2_1", "CL2_3", "LDL2_2"])
+    assert ld.flags.remove_modifiers.values == set(["LDL2_2"]) 
+    assert ld.features.override == override_ld
+    assert ld.features.values == set(["LDL2_F1", "CL2_F3", "LDL2_F2"])
+    assert ld.features.remove_modifiers.values == set(["LDL2_F2"]) 
+    return linker_override_node
+    
+
+def create_linker_override_node_a_1() -> LinkersOverrideNode:
     """
     linkers:
       flags: [AC1, AC3, AC4]  # Override = False
@@ -164,4 +236,40 @@ def create_linker_override_node_a() -> LinkersOverrideNode:
     assert ld.features.override == False
     assert ld.features.values == set(["ALDF1", "ALDF2", "ALDF3"])
     assert ld.features.remove_modifiers.values == set(["ALDF2", "ACF4"]) 
+    return linker_override_node
+
+
+def create_linker_override_node_b_1() -> LinkersOverrideNode:
+    """
+    linkers:
+      flags: [BC1, BC3, BC4]  # Override = False
+      remove-flags: [BC1, BLD1, BC2]
+      features: [BCF1, BCF3, BCF4]  # Override = False
+      remove-features: [BCF1, BLDF1, BCF2]
+        ld:
+          flags: [BLD1, BLD2, BLD3]  # Override = False
+          remove-flags: [BLD2, BC4]
+          features: [BLDF1, BLDF2, BLDF3]  # Override = False
+          remove-features: [BLDF2, BCF4]
+    """
+    common_flags = create_str_list(False, ["BC1", "BC3", "BC4"], ["BC1", "BLD1", "BC2"])
+    common_features = create_feature_str_list(False, ["BCF1", "BCF3", "BCF4"], ["BCF1", "BLDF1", "BCF2"])
+    ld_flags = create_str_list(False, ["BLD1", "BLD2", "BLD3"], ["BLD2", "BC4"])
+    ld_features = create_feature_str_list(False, ["BLDF1", "BLDF2", "BLDF3"], ["BLDF2", "BCF4"])
+    ld_linker = create_specific_linker_override_node("ld", ld_flags, ld_features)
+    linker_override_node = create_linker_override_node(common_flags, common_features, ld_linker)
+    assert linker_override_node.common_linker.flags.override == False
+    assert linker_override_node.common_linker.flags.values == set(["BC1", "BC3", "BC4"])
+    assert linker_override_node.common_linker.flags.remove_modifiers.values == set(["BC1", "BLD1", "BC2"])
+    assert linker_override_node.common_linker.features.override == False
+    assert linker_override_node.common_linker.features.values == set(["BCF1", "BCF3", "BCF4"])
+    assert linker_override_node.common_linker.features.remove_modifiers.values == set(["BCF1", "BLDF1", "BCF2"])
+    ld = linker_override_node.linker_overrides.get("ld")
+    assert ld
+    assert ld.flags.override == False
+    assert ld.flags.values == set(["BLD1", "BLD2", "BLD3"])
+    assert ld.flags.remove_modifiers.values == set(["BLD2", "BC4"]) 
+    assert ld.features.override == False
+    assert ld.features.values == set(["BLDF1", "BLDF2", "BLDF3"])
+    assert ld.features.remove_modifiers.values == set(["BLDF2", "BCF4"]) 
     return linker_override_node

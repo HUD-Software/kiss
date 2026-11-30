@@ -12,9 +12,9 @@
                 "-d",
                 "tests",
                 "list",
-                "compilers",
-                "--name",
-                "cl",
+                "project-types",
+                // "--name",
+                // "cl",
                 "--mode",
                 "boxed"
             ],

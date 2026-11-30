@@ -35,63 +35,21 @@ project-types:
   - name: bin
     description: Executable binary
     icon: 💾
-    linkers:
-      add-flags: [P1, P4]
-      remove-flags: [P1, P2]
-      ld:
-        add-flags: [P2, P3] # P2, P3, P4
-      gold:
-        flags: [TT]
-        add-flags: [P3, P1] # TT, P1
-        remove-flags: [P3]
-
-  # TODO:
-  # resolve_extends
-  # For all linkers
-  #   we merge common with parent linker, then we merge with linker
-
+    compilers:
+      add-defines: [KISS_BIN]
+  - name: lib
+    description: Static library
+    icon: 📦
+    compilers:
+      add-defines: [KISS_LIB]
+  - name: dyn
+    description: Dynamic library
+    icon: 🧩
+    compilers:
+      add-defines: [KISS_DYN_LIB]
   - name: test
     description: Test binary
     icon: 🧪
     extends: bin
-    linkers:
-      add-flags: [C1]
-      remove-flags: [P2, C3]
-      ld:
-        add-flags: [C2] # P3, P4, C1, C2
-      gold:
-        add-flags: [C3] # TT P1 C1 C3
-
-
-  # - name: test2
-  #   description: Test binary
-  #   icon: 🧪
-  #   extends: test
-  #   linkers:
-  #     add-flags: [D1]
-  #     ld:
-  #       add-flags: [D2]
-  #     gold:
-  #       add-flags: [D3]
-
-  # compilers:
-  #   add-defines: [KISS_BIN] # Preprocessor definitions to add when compiling with this project
-  #   clangcl:
-  #     add-defines: [BIN_1]
-  #     linkers:
-  #       add-features: [BIN_4]
-  #       ld:
-  #         add-features: [BIN_5]
-  # - name: lib
-  #   description: Static library
-  #   icon: 📦
-  #   compilers:
-  #     add-defines: [KISS_LIB] # Preprocessor definitions to add when compiling with this project
-  # - name: dyn
-  #   description: Dynamic library
-  #   icon: 🧩
-  #   compilers:
-  #     add-defines: [KISS_DYN_LIB] # Preprocessor definitions to add when compiling with this project
-
-  #   compilers:
-  #     add-defines: [KISS_TEST]
+    compilers:
+      add-defines: [KISS_TEST]

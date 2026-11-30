@@ -18,7 +18,6 @@ from typing import Callable
 
 from result import Result, Ok, Err
 from toolchain.nodes.feature_node import ValidationError
-from toolchain.nodes.property import PropertyDict
 
 
 class ExtendResolver:
@@ -28,11 +27,9 @@ class ExtendResolver:
 
     def resolve_extends(self, resolve_fn: Callable[[object, object | None], object]) -> Result[dict, ValidationError]:
         for node in self.nodes:
-            match self._resolve_chain(node, set(), resolve_fn):
-                case Err() as err:
-                    return err
-                case Ok(resolved):
-                    pass
+            ret = self._resolve_chain(node, set(), resolve_fn)
+            if ret.is_err():
+                return ret.error
 
         return Ok(self.resolved)
 

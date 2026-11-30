@@ -136,6 +136,7 @@ def _(box_name: str, feature_node: CompilerFeatureNode, ignore_empty: bool, pare
         box.inner_boxes.append(args_box)
     box_str_list("flags", feature_node.flags, ignore_empty, box)
     box_str_list("features", feature_node.features, ignore_empty, box)
+    box_str_list("defines", feature_node.defines, ignore_empty, box)
     linker_box = to_box("linkers", feature_node.linkers, ignore_empty, parent_box)
     box.inner_boxes.append(linker_box)
     return box
@@ -204,6 +205,7 @@ def _(box_name: str, compilers_override_node: CompilersOverrideNode, ignore_empt
     box = Box(box_name)
     box_str_list("flags",compilers_override_node.common_compiler.flags, ignore_empty, box)
     box_str_list("features",compilers_override_node.common_compiler.features, ignore_empty, box)
+    box_str_list("defines",compilers_override_node.common_compiler.defines, ignore_empty, box)
     for compiler_name, compiler in compilers_override_node.compiler_overrides.items():
         box.inner_boxes.append(to_box(compiler_name, compiler, ignore_empty, box))
     return box
@@ -213,12 +215,10 @@ def _(box_name: str, project_type_specific_node: ProjectTypeSpecificOverrideNode
     box = Box(box_name)
     for properties in project_type_specific_node.properties.values():
         properties.append_to_lines_print(box.lines, ignore_empty)
-    if project_type_specific_node.linkers:
-        linker_overrides = to_box("linkers", project_type_specific_node.linkers, ignore_empty, box)
-        box.inner_boxes.append(linker_overrides)
-    if project_type_specific_node.compilers:
-        compiler_overrides = to_box("compilers", project_type_specific_node.compilers, ignore_empty, box)
-        box.inner_boxes.append(compiler_overrides)
+    linker_overrides = to_box("linkers", project_type_specific_node.linkers, ignore_empty, box)
+    box.inner_boxes.append(linker_overrides)
+    compiler_overrides = to_box("compilers", project_type_specific_node.compilers, ignore_empty, box)
+    box.inner_boxes.append(compiler_overrides)
     return box
 
 @register_box(ProjectTypesOverrideNode)

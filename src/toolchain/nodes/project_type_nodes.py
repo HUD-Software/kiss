@@ -52,7 +52,7 @@ class ProjectTypeNode:
         result.linker_overrides = self.linker_overrides.resolve_extends(parent_linker_override, linkers)
         
         parent_compiler_override = parent.compiler_overrides if parent else None
-        result.compiler_overrides = self.compiler_overrides.resolve_extends(parent_compiler_override, compilers)
+        result.compiler_overrides = self.compiler_overrides.resolve_extends(parent_compiler_override, compilers, linkers)
         return result
 
 class ProjectTypeSpecificOverrideNode(Property):

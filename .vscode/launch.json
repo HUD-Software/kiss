@@ -14,7 +14,7 @@
                 "list",
                 "project-types",
                 // "--name",
-                // "cl",
+                // "msvc-compiler",
                 "--mode",
                 "boxed"
             ],

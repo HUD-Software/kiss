@@ -100,11 +100,11 @@ class LinkerSpecificOverrideNode:
                 result.features = feature_list
         return Ok(result)
     
-    def apply_remove(self):
-        result = LinkerSpecificOverrideNode(self.name)
-        result.flags = self.flags.apply_remove()
-        result.features = self.features.apply_remove()
-        return result
+    # def apply_remove(self):
+    #     result = LinkerSpecificOverrideNode(self.name)
+    #     result.flags = self.flags.apply_remove()
+    #     result.features = self.features.apply_remove()
+    #     return result
     
     
     
@@ -130,11 +130,13 @@ class LinkersOverrideNode:
     def resolve_extends(self, parent: LinkersOverrideNode | None,  linkers : dict[str, LinkerNode]) -> Result[LinkersOverrideNode, ValidationError]:
         result = LinkersOverrideNode()
         
-        # Apply all `remove` modifiers of the common part first, so that the linker-specific
+        # Apply all extends modifiers of the common part first, so that the linker-specific
         # overrides (LinkerSpecificOverrideNode) are then resolved against an already-cleaned base.
-        # We deliberately avoid `resolve_extends` here: it would consume the `remove` modifiers,
-        # which the extends resolution of the linker overrides still needs.
-        self_common_linker_remove_applied = self.common_linker.apply_remove()
+        match self.common_linker.resolve_extends(None, FeatureRuleNodeList()):
+            case Err() as err:
+                return err
+            case Ok(value):
+                self_common_linker_remove_applied = value
 
         if parent:
             def merge_str_list_with_parent(self_str_list: StrList, self_common_str_list: StrList, parent_str_list: StrList):

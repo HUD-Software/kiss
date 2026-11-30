@@ -1,6 +1,6 @@
 from __future__ import annotations
 import copy
-from toolchain.nodes.compiler_nodes import CompilerNode, CompilersOverrideNode, merge_compiler_overrides_node
+from toolchain.nodes.compiler_nodes import CompilerNode, CompilersOverrideNode
 from toolchain.nodes.linker_nodes import LinkerNode, LinkersOverrideNode
 from .property import Property, PropertyDict
 
@@ -118,39 +118,39 @@ class ProjectTypeSpecificOverrideNode(Property):
       self.compilers : CompilersOverrideNode = None
       self.linkers : LinkersOverrideNode = None
 
-    @property
-    def properties(self) -> PropertyDict:
-        return self._properties
+    # @property
+    # def properties(self) -> PropertyDict:
+    #     return self._properties
 
-    def get_property(self, name: str) -> Property | None:
-        return self.properties.get_property(name)
+    # def get_property(self, name: str) -> Property | None:
+    #     return self.properties.get_property(name)
     
-    def add_property(self, property):
-        self.properties.add_property(property)
+    # def add_property(self, property):
+    #     self.properties.add_property(property)
 
-    def apply_modifiers(self) -> ProjectTypeSpecificOverrideNode:
-        result = ProjectTypeSpecificOverrideNode(self.name)
-        result._properties = self.properties.apply_modifiers()
-        result.linkers = self.linkers.apply_modifiers() if self.linkers else None
-        result.compilers = self.compilers.apply_modifiers() if self.compilers else None
-        return result
+    # def apply_modifiers(self) -> ProjectTypeSpecificOverrideNode:
+    #     result = ProjectTypeSpecificOverrideNode(self.name)
+    #     result._properties = self.properties.apply_modifiers()
+    #     result.linkers = self.linkers.apply_modifiers() if self.linkers else None
+    #     result.compilers = self.compilers.apply_modifiers() if self.compilers else None
+    #     return result
     
-    def merge_with(self, other: ProjectTypeSpecificOverrideNode, parent_list_name_to_ignore: set[str] = None) -> ProjectTypeSpecificOverrideNode:
-        if not other:
-            return copy.deepcopy(self)
-        assert self.name == other.name, "Name mismatch"
-        result = ProjectTypeSpecificOverrideNode(self.name)
-        result._properties = self.properties.merge_with(other.properties, parent_list_name_to_ignore)
-        result.compilers = self.compilers.merge_with(other.compilers, parent_list_name_to_ignore) if self.compilers else None
-        result.linkers = self.linkers.merge_with(other.linkers, parent_list_name_to_ignore) if self.linkers else None
-        return result
+    # def merge_with(self, other: ProjectTypeSpecificOverrideNode, parent_list_name_to_ignore: set[str] = None) -> ProjectTypeSpecificOverrideNode:
+    #     if not other:
+    #         return copy.deepcopy(self)
+    #     assert self.name == other.name, "Name mismatch"
+    #     result = ProjectTypeSpecificOverrideNode(self.name)
+    #     result._properties = self.properties.merge_with(other.properties, parent_list_name_to_ignore)
+    #     result.compilers = self.compilers.merge_with(other.compilers, parent_list_name_to_ignore) if self.compilers else None
+    #     result.linkers = self.linkers.merge_with(other.linkers, parent_list_name_to_ignore) if self.linkers else None
+    #     return result
     
-    def dispatch(self, properties : PropertyDict) -> ProjectTypeSpecificOverrideNode:
-        result = ProjectTypeSpecificOverrideNode(self.name)
-        result._properties = self.properties.dispatch(properties)
-        result.linkers = self.linkers.dispatch(result._properties) if self.linkers else None
-        result.compilers = self.compilers.dispatch(result._properties) if self.compilers else None
-        return result
+    # def dispatch(self, properties : PropertyDict) -> ProjectTypeSpecificOverrideNode:
+    #     result = ProjectTypeSpecificOverrideNode(self.name)
+    #     result._properties = self.properties.dispatch(properties)
+    #     result.linkers = self.linkers.dispatch(result._properties) if self.linkers else None
+    #     result.compilers = self.compilers.dispatch(result._properties) if self.compilers else None
+    #     return result
 
 class ProjectTypesOverrideNode(Property):
     """Represents the 'project-types:' block.

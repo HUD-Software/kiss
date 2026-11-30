@@ -166,4 +166,4 @@ compilers:
       - incompatible: asan
         description: ASAN is incompatible with OPT_LEVEL_3, LTO et OMIT_FRAME_POINTER features
         feature: ASAN
-        with: [OPT_LEVEL_3, LTO, OMIT_FRAME_POINTER]  
+        with: [OPT_LEVEL_3, LTO, OMIT_FRAME_POINTER]

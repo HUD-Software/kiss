@@ -105,67 +105,67 @@ class CompilersOverrideNode:
       self.common_compiler = CompilerSpecificOverrideNode("")
       self.compiler_overrides = dict[str, CompilerSpecificOverrideNode]()
 
-    def merge_with(self, parent: CompilersOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]):
-        result = CompilersOverrideNode()
+    # def merge_with(self, parent: CompilersOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]):
+    #     result = CompilersOverrideNode()
         
-        # Merge common compiler with the parent common compiler without feature rule list
-        # We can't use feature rule list because it is bound too the compiler itself.
-        # We just merge with all know compiler after and validate the merge here
-        # We could wait for the dispatch step, but if we do it now, we can have better understanding of where the bad merge appears
-        result.common_compiler = self.common_compiler.merge_with(parent.common_compiler, FeatureRuleNodeList(), linkers)
-        for compiler in compilers.values():
-            features = merge_feature_list(
-                self.common_compiler.features,
-                parent.common_compiler.features,
-                compiler.feature_rule_list
-            )
-            compiler.feature_rule_list.validate(features.apply_modifiers(compiler.feature_rule_list).values)
+    #     # Merge common compiler with the parent common compiler without feature rule list
+    #     # We can't use feature rule list because it is bound too the compiler itself.
+    #     # We just merge with all know compiler after and validate the merge here
+    #     # We could wait for the dispatch step, but if we do it now, we can have better understanding of where the bad merge appears
+    #     result.common_compiler = self.common_compiler.merge_with(parent.common_compiler, FeatureRuleNodeList(), linkers)
+    #     for compiler in compilers.values():
+    #         features = merge_feature_list(
+    #             self.common_compiler.features,
+    #             parent.common_compiler.features,
+    #             compiler.feature_rule_list
+    #         )
+    #         compiler.feature_rule_list.validate(features.apply_modifiers(compiler.feature_rule_list).values)
 
-        # Merge compiler overrides
-        # - Merge if present in parent and self
-        # - If not present in parent, keep it
-        # - Add parent that are not in self
-        for compiler_override_name, compiler_override in self.compiler_overrides.items():
-            if compiler_override_name in parent.compiler_overrides:
-                result.compiler_overrides[compiler_override_name] = compiler_override.merge_with(parent.compiler_overrides[compiler_override_name], compilers[compiler_override_name].feature_rule_list)
-            else:
-                result.compiler_overrides[compiler_override_name] = copy.deepcopy(compiler_override)
+    #     # Merge compiler overrides
+    #     # - Merge if present in parent and self
+    #     # - If not present in parent, keep it
+    #     # - Add parent that are not in self
+    #     for compiler_override_name, compiler_override in self.compiler_overrides.items():
+    #         if compiler_override_name in parent.compiler_overrides:
+    #             result.compiler_overrides[compiler_override_name] = compiler_override.merge_with(parent.compiler_overrides[compiler_override_name], compilers[compiler_override_name].feature_rule_list)
+    #         else:
+    #             result.compiler_overrides[compiler_override_name] = copy.deepcopy(compiler_override)
 
-        for parent_compiler_override_name, parent_compiler_override in parent.compiler_overrides.items():
-            if not parent_compiler_override_name in self.compiler_overrides:
-                result.compiler_overrides[parent_compiler_override_name] = copy.deepcopy(parent_compiler_override)
+    #     for parent_compiler_override_name, parent_compiler_override in parent.compiler_overrides.items():
+    #         if not parent_compiler_override_name in self.compiler_overrides:
+    #             result.compiler_overrides[parent_compiler_override_name] = copy.deepcopy(parent_compiler_override)
                 
-        return result
+    #     return result
     
-    def apply_modifiers(self, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> CompilersOverrideNode:
-        result = CompilersOverrideNode()
-        # Apply modifier on common compiler without feature rule list
-        # We can't use feature rule list because it is bound too the compiler itself
-        # We just apply modifiers with all know compiler after and validate the apply modifiers
-        result.common_compiler = self.common_compiler.apply_modifiers(FeatureRuleNodeList(), linkers )
-        for compiler in compilers.values():
-            result.common_compiler.apply_modifiers(compiler.feature_rule_list, linkers)
+    # def apply_modifiers(self, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> CompilersOverrideNode:
+    #     result = CompilersOverrideNode()
+    #     # Apply modifier on common compiler without feature rule list
+    #     # We can't use feature rule list because it is bound too the compiler itself
+    #     # We just apply modifiers with all know compiler after and validate the apply modifiers
+    #     result.common_compiler = self.common_compiler.apply_modifiers(FeatureRuleNodeList(), linkers )
+    #     for compiler in compilers.values():
+    #         result.common_compiler.apply_modifiers(compiler.feature_rule_list, linkers)
 
-        # Apply modifiers for all compiler overrides
-        for compiler_override_name, compiler_override in self.compiler_overrides.items():
-            result.compiler_overrides[compiler_override_name] = compiler_override.apply_modifiers(compilers[compiler_override_name].feature_rule_list, linkers)
-        return result
+    #     # Apply modifiers for all compiler overrides
+    #     for compiler_override_name, compiler_override in self.compiler_overrides.items():
+    #         result.compiler_overrides[compiler_override_name] = compiler_override.apply_modifiers(compilers[compiler_override_name].feature_rule_list, linkers)
+    #     return result
 
-    def dispatch(self, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> CompilersOverrideNode:
-        result = CompilersOverrideNode()
-        result.common_compiler = copy.deepcopy(self.common_compiler)
-        for compiler_override_name, compiler_override in self.compiler_overrides.items():
-            if compiler_override_name in compilers:
-                result.compiler_overrides[compiler_override_name] = compiler_override.merge_with(result.common_compiler, compilers[compiler_override_name].feature_rule_list, linkers)
-        return result
+    # def dispatch(self, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> CompilersOverrideNode:
+    #     result = CompilersOverrideNode()
+    #     result.common_compiler = copy.deepcopy(self.common_compiler)
+    #     for compiler_override_name, compiler_override in self.compiler_overrides.items():
+    #         if compiler_override_name in compilers:
+    #             result.compiler_overrides[compiler_override_name] = compiler_override.merge_with(result.common_compiler, compilers[compiler_override_name].feature_rule_list, linkers)
+    #     return result
 
-def merge_compiler_overrides_node(child: CompilersOverrideNode, parent: CompilersOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode] ):
-    if child and parent:
-        return child.merge_with(parent, linkers, compilers)
-    elif child:
-        return copy.deepcopy(child)
-    elif parent:
-        return copy.deepcopy(parent)
+# def merge_compiler_overrides_node(child: CompilersOverrideNode, parent: CompilersOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode] ):
+#     if child and parent:
+#         return child.merge_with(parent, linkers, compilers)
+#     elif child:
+#         return copy.deepcopy(child)
+#     elif parent:
+#         return copy.deepcopy(parent)
     
 class CompilerFeatureNodeList:
     """Represents the 'features:' block."""

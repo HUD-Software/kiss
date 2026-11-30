@@ -13,8 +13,8 @@
                 "tests",
                 "list",
                 "compilers",
-                // "--name",
-                // "msvc-compiler",
+                "--name",
+                "cl",
                 "--mode",
                 "boxed"
             ],

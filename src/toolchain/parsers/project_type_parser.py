@@ -5,7 +5,20 @@ from toolchain.nodes.project_type_nodes import ProjectTypeNode, ProjectTypeSpeci
 from toolchain.nodes.property import PropertyDict
 from toolchain.parsers.compiler_parser import yaml_parse_compiler_overrides
 from toolchain.parsers.linker_parser import yaml_parse_linker_overrides
-from toolchain.parsers.parse_utils import parse_property
+from toolchain.parsers.parse_utils import parse_property, try_parse_list_modifier
+
+def yaml_parse_project_type_specific_overrides(name: str, data: dict) -> ProjectTypeSpecificOverrideNode:
+    node = ProjectTypeSpecificOverrideNode(name)
+    for key, value in data.items():
+        match key:
+            case "compilers":
+                node.compiler_overrides = yaml_parse_compiler_overrides(value)
+            case "linkers":
+                node.linker_overrides = yaml_parse_linker_overrides(value)
+            case _:
+                raise ValueError(f"'{key}: {value}' is not a valid key ({name})")
+    return node
+
 
 
 def yaml_parse_project_types_overrides(data: dict) -> ProjectTypesOverrideNode:
@@ -29,22 +42,13 @@ def yaml_parse_project_types_overrides(data: dict) -> ProjectTypesOverrideNode:
     """
     node = ProjectTypesOverrideNode()
     for key, value in data.items():
-        prop = parse_property(key, value)
-        if prop:
-            node.add_property(prop)
-        elif isinstance(value, dict):
-            override = ProjectTypeSpecificOverrideNode(key)
-            for key_p, value_p in value.items():
-                match key_p:
-                    case CompilersOverrideNode.NAME:
-                        override.compilers = yaml_parse_compiler_overrides(value_p)
-                    case LinkersOverrideNode.NAME:
-                        override.linkers = yaml_parse_linker_overrides(value_p)
-                    case _:
-                        prop = parse_property(key_p, value_p)
-                        if prop:
-                            node.add_property(prop)
-            node.add_project_type(override)
+        if isinstance(value, dict):
+            project_type = yaml_parse_project_type_specific_overrides(key, value)
+            if project_type in node.project_type_overrides:
+                raise ValueError(f"'{key} project_type override node alreayd exists'");
+            node.project_type_overrides[project_type.name] = project_type
+        else:
+            raise ValueError(f"'{key}:{value}' is not a valid key")
     return node
 
 def yaml_parse_project_type(data: dict) -> ProjectTypeNode:

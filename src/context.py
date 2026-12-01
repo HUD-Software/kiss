@@ -18,6 +18,7 @@ from toolchain.nodes.project_type_nodes import ProjectTypeNode
 from toolchain.nodes.target_nodes import TargetNode
 from toolchain.parsers.compiler_parser import load_compilers
 from toolchain.parsers.linker_parser   import load_linkers
+from toolchain.parsers.profile_parser import load_profiles
 from toolchain.parsers.project_type_parser  import load_project_types
 from resolver.extends_resolver         import ExtendResolver
 
@@ -158,7 +159,7 @@ def load_context(directory: str) -> KissContext:
     linkers       = load_dir(data_dir / "linkers", load_linkers)
     compilers     = load_dir(data_dir / "compilers", load_compilers)
     project_types = load_dir(data_dir / "project-types", load_project_types)
-    # profiles      = load_dir(data_dir / "profiles", load_profiles)
+    profiles      = load_dir(data_dir / "profiles", load_profiles)
     # targets       = load_dir(data_dir / "targets", load_targets)
 
     # Load kiss.yaml if present
@@ -195,6 +196,7 @@ def load_context(directory: str) -> KissContext:
     linkers = ExtendResolver(linkers).resolve_extends(lambda node, parent: node.resolve_extends(parent)).unwrap()
     compilers = ExtendResolver(compilers).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers)).unwrap()
     project_types = ExtendResolver(project_types).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
+    profiles = ExtendResolver(profiles).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
 
     return KissContext(
         directory     = project_dir,
@@ -202,11 +204,16 @@ def load_context(directory: str) -> KissContext:
         linkers       = linkers,
         compilers     = compilers,
         project_types = project_types,
-        # profiles      = resolve_extends(profiles),
+        profiles      = profiles,
         # targets       = resolve_extends(targets),
     )
 
-def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError]:
+def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type: str, profile: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError]:
+    # find profile node
+    profile_node = context.get_profile(profile)
+    if not profile_node:
+        return Result.Err(ValidationError(f"Profile '{profile}' not found."))
+    
     # Find project type node
     project_type_node = context.get_project_type(project_type)
     if not project_type_node:
@@ -224,16 +231,16 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_n
 
     # We have everyhing
     # We extends the compiler and the linker with the project type node linkers and compilers if any
-    # in other words we resolve the following extends: project_type ->(extends)-> compiler ->(extends)-> linker
+    # in other words we resolve the following extends: profile ->(extends)-> project_type ->(extends)-> compiler ->(extends)-> linker
     
     # Compiler 
     project_type_compiler_specific_override = project_type_node.get_compiler_specific_override(compiler_name)
+
     compiler_result = project_type_compiler_specific_override
 
     # Linker
     project_type_linker_specific_override = project_type_node.get_linker_specific_override(linker_name)
     compiler_linker_specific_override = project_type_compiler_specific_override.get_linker_specific_override(linker_name)
-
     match project_type_linker_specific_override.resolve_extends(compiler_linker_specific_override, linker.feature_rule_list):
         case Err() as err:
             return err

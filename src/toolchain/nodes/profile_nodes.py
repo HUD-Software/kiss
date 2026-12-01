@@ -1,81 +1,96 @@
 from __future__ import annotations
 import copy
-from toolchain.nodes.compiler_nodes import CompilersOverrideNode
-from toolchain.nodes.linker_nodes import LinkersOverrideNode
-from toolchain.nodes.project_type_nodes import ProjectTypesOverrideNode
+from result import Err, Ok, Result
+from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
+from toolchain.nodes.feature_node import ValidationError
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
+from toolchain.nodes.project_type_nodes import ProjectTypeNode, ProjectTypesOverrideNode
 
-from .property import Property, PropertyDict, PropertyBool
-from typing import TypeVar, Type
-T = TypeVar("T", bound=Property)
+class ProfileNode:
+    """Represents a profile definition in profiles.yaml.
+    
+    A profile describes a set of configuration options for building a project.
+    and can be abstract or concrete. Concrete profiles can extend another via 'extends',
+    inheriting and overriding its compiler/linker configuration.
 
-class ProfileNode(Property):
-    """Represents a profile entry.
+    Key attributes:
+    - is_abstract: if True, this node is a base template and cannot be used directly
+    - icon: emoji or symbol used for display purposes (e.g. 🚀 for bin, 📦 for lib)
+    - description: human-readable label for the profile
+    - compilers: compiler-side overrides applied when building this profile,
+                    including features to enable and preprocessor defines — can be
+                    specified globally or per compiler (e.g. under 'msvc-compiler')
+    - linkers: linker-side overrides applied when building this profile,
+                including features to enable — can be specified globally or per linker
+    - project_types: project-type-specific overrides applied when building this profile,
+                     including compiler and linker configuration scoped to that project type.
 
-    - name: debug
-      description: ...
-      extends: ...
-      compilers: ...
-      linkers: ...
-      project-types: ...
+    Compiler and linker overrides support the standard add/remove-enable/disable operations
+    (e.g. 'add-defines', 'remove-features') for fine-grained inheritance control.
     """
     def __init__(self, name : str):
-        super().__init__(name)
-        self._properties = PropertyDict()
-        self.compilers : CompilersOverrideNode = None
-        self.linkers : LinkersOverrideNode = None
-        self.project_types : ProjectTypesOverrideNode = None
+        self.name = name
+        self.is_abstract = False
+        self.icon = None
+        self.description = ""
+        self.extends = None
+        self.compiler_overrides = CompilersOverrideNode()
+        self.linker_overrides = LinkersOverrideNode()
+        self.project_type_overrides = ProjectTypesOverrideNode()
     
-    @property
-    def properties(self) -> PropertyDict:
-        return self._properties
-    @property
-    def is_abstract(self) -> bool :
-        prop = self.get_property_as("is_abstract", PropertyBool)
-        return prop.value if prop else False
-
-    def get_property(self, name: str) -> Property | None:
-        return self.properties.get_property(name)
+    def __eq__(self, other):
+        if not isinstance(other, ProfileNode):
+            return NotImplemented
+        return self.name == other.name
     
-    def add_property(self, property):
-        self.properties.add_property(property)
+    def __hash__(self):
+        return hash(self.name)
 
-    def get_property_as(self, name: str, prop_type: Type[T]) -> T | None:
-        self.properties.get_property_as(name, prop_type)
+    def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
+            return self.compiler_overrides.get_compiler_specific_override(name)
+        
+    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
+        return self.linker_overrides.get_linker_specific_override(name)
+     
+    def get_project_type_specific_override(self, name: str) -> ProjectTypeNode:
+        return self.project_type_overrides.get_project_type_specific_override(name)
 
-    def merge_with(self, parent: ProfileNode):
-        if not parent:
-            return copy.deepcopy(self)
-        """Merge list without applying modifier or dispatching top to bottom hierarchy """
-        assert type(parent) is type(self), "Type mismatch"
+
+    def resolve_extends(self, parent: ProfileNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProfileNode, ValidationError]:
         result = ProfileNode(self.name)
-        result._properties = self.properties.merge_with(parent.properties)
-        explicit_list_names = self.properties.explicit_list_names()
-        result.linkers = self.linkers.merge_with(parent.linkers, explicit_list_names) if self.linkers else None
-        result.compilers = self.compilers.merge_with(parent.compilers, explicit_list_names) if self.compilers else None
-        result.project_types = self.project_types.merge_with(parent.project_types, explicit_list_names) if self.project_types else None
-        return result
+        result.is_abstract = self.is_abstract
+        result.icon = self.icon
+        result.description = self.description
+        result.extends = self.extends
+
+        # Extends the linker overrides, using the parent if available
+        parent_linker_override = parent.linker_overrides if parent else None
+        match self.linker_overrides.resolve_extends(parent_linker_override, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.linker_overrides = value
+
+        # Extends the compiler overrides, using the parent if available
+        parent_compiler_override = parent.compiler_overrides if parent else None
+        match self.compiler_overrides.resolve_extends(parent_compiler_override, compilers, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.compiler_overrides = value
+                
+        # Extends the project type overrides, using the parent if available
+        parent_project_type_override = parent.project_type_overrides if parent else None
+        match self.project_type_overrides.resolve_extends(parent_project_type_override, linkers, compilers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.project_type_overrides = value
+
+
+        return Ok(result)
     
-    def apply_modifiers(self) -> ProfileNode:
-        """Apply list modifier"""
-        result  = ProfileNode(self.name)
-        result._properties = self.properties.apply_modifiers()
-        result.linkers = self.linkers.apply_modifiers() if self.linkers else None
-        result.compilers = self.compilers.apply_modifiers() if self.compilers else None
-        result.project_types = self.project_types.apply_modifiers() if self.project_types else None
-        return result
-    
-    def dispatch(self) -> ProfileNode:
-        """ 
-        Dispatch properties from top to bottom hierarchy
-        """
-        result = ProfileNode(self.name)
-        result._properties = copy.deepcopy(self.properties)
-        result.linkers = self.linkers.dispatch(result._properties) if self.linkers else None
-        result.compilers = self.compilers.dispatch(result._properties) if self.compilers else None
-        result.project_types = self.project_types.dispatch(result._properties) if self.project_types else None
-        return result
-    
-class ProfileSpecificOverrideNode(Property):
+class ProfileSpecificOverrideNode:
     """Represents a per-profile override inside a 'profiles:' node.
       
     profiles:
@@ -90,51 +105,12 @@ class ProfileSpecificOverrideNode(Property):
             linkers:
             project-types:
     """
-    def __init__(self, name : str):
-      super().__init__(name)
-      self._properties = PropertyDict()
+    def __init__(self):
       self.compilers : CompilersOverrideNode = None
       self.linkers : LinkersOverrideNode = None
       self.project_types : ProjectTypesOverrideNode = None
 
-    @property
-    def properties(self) -> PropertyDict:
-        return self._properties
-    
-    def get_property(self, name: str) -> Property | None:
-        return self.properties.get_property(name)
-    
-    def add_property(self, property):
-        self.properties.add_property(property)
-
-    def apply_modifiers(self) -> ProfileSpecificOverrideNode:
-        result = ProfileSpecificOverrideNode(self.name)
-        result._properties = self.properties.apply_modifiers()
-        result.linkers = self.linkers.apply_modifiers() if self.linkers else None
-        result.compilers = self.compilers.apply_modifiers() if self.compilers else None
-        result.project_types = self.project_types.apply_modifiers() if self.project_types else None
-        return result
-    
-    def merge_with(self, other: ProfileSpecificOverrideNode, parent_list_name_to_ignore: set[str] = None) -> ProfileSpecificOverrideNode:
-        if not other:
-            return copy.deepcopy(self)
-        assert self.name == other.name, "Name mismatch"
-        result = ProfileSpecificOverrideNode(self.name)
-        result._properties = self.properties.merge_with(other.properties, parent_list_name_to_ignore)
-        result.compilers = self.compilers.merge_with(other.compilers, parent_list_name_to_ignore) if self.compilers else None
-        result.linkers = self.linkers.merge_with(other.linkers, parent_list_name_to_ignore) if self.linkers else None
-        result.project_types = self.project_types.merge_with(other.project_types, parent_list_name_to_ignore) if self.project_types else None
-        return result
-    
-    def dispatch(self, properties : PropertyDict) -> ProfileSpecificOverrideNode:
-        result = ProfileSpecificOverrideNode(self.name)
-        result._properties = self.properties.dispatch(properties)
-        result.linkers = self.linkers.dispatch(result._properties) if self.linkers else None
-        result.compilers = self.compilers.dispatch(result._properties) if self.compilers else None
-        result.project_types = self.project_types.dispatch(result._properties) if self.project_types else None
-        return result
-    
-class ProfilesOverrideNode(Property):
+class ProfilesOverrideNode:
     """Represents the 'profiles:' block.
     Contains global enable-features + per-profile overrides 'ProfileSpecificOverrideNode' nodes.
 

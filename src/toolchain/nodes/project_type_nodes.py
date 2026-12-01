@@ -73,7 +73,7 @@ class ProjectTypeNode:
                 result.compiler_overrides = value
         return Ok(result)
 
-class ProjectTypeSpecificOverrideNode(Property):
+class ProjectTypeSpecificOverrideNode:
     """Represents a per-project-type override inside a 'project-types:' node.
       
     project-types:
@@ -88,21 +88,53 @@ class ProjectTypeSpecificOverrideNode(Property):
                 add-flags
         lib: # ProjectTypeSpecificOverrideNode
             compilers:
-            enable-features: []
-            defines: []
-            msvc-compiler:
                 enable-features: []
+                defines: []
+                msvc-compiler:
+                    enable-features: []
             linkers:
                 enable-features: []
     """
     def __init__(self, name : str):
-      super().__init__(name)
-      self._properties = PropertyDict()
-      self.compilers : CompilersOverrideNode = None
-      self.linkers : LinkersOverrideNode = None
+        self.name = name
+        self.linker_overrides = LinkersOverrideNode()
+        self.compiler_overrides = CompilersOverrideNode()
 
+    def __eq__(self, other):
+        if not isinstance(other, ProjectTypeSpecificOverrideNode):
+            return NotImplemented
+        return self.name == other.name
 
-class ProjectTypesOverrideNode(Property):
+    def __hash__(self):
+        return hash(self.name)
+
+    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
+        return self.linker_overrides.get_linker_specific_override(name)
+
+    def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
+        return self.compiler_overrides.get_compiler_specific_override(name)
+
+    def resolve_extends(self, parent: ProjectTypeSpecificOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypeSpecificOverrideNode, ValidationError]:
+        result = ProjectTypeSpecificOverrideNode(self.name)
+
+        # Extends the linker overrides, using the parent if available
+        parent_linker_override = parent.linker_overrides if parent else None
+        match self.linker_overrides.resolve_extends(parent_linker_override, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.linker_overrides = value
+
+        # Extends the compiler overrides, using the parent if available
+        parent_compiler_override = parent.compiler_overrides if parent else None
+        match self.compiler_overrides.resolve_extends(parent_compiler_override, compilers, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.compiler_overrides = value
+        return Ok(result)
+    
+class ProjectTypesOverrideNode:
     """Represents the 'project-types:' block.
     Contains global enable-features + per-project-type overrides 'ProjectTypeSpecificOverrideNode' nodes.
 
@@ -124,61 +156,17 @@ class ProjectTypesOverrideNode(Property):
             linkers:
             enable-features: []
     """
-    NAME = "project-types"
-    def __init__(self, name : str= NAME):
-      super().__init__(name)
-      self._properties = PropertyDict()
-      self._project_types = dict[str, ProjectTypeSpecificOverrideNode]()
+    def __init__(self):
+       self.project_type_overrides = dict[str, ProjectTypeSpecificOverrideNode]()
 
-    @property
-    def properties(self) -> PropertyDict:
-        return self._properties
-    
-    def get_property(self, name: str) -> Property | None:
-        return self.properties.get_property(name)
-    
-    def add_property(self, property):
-        self.properties.add_property(property)
+    def resolve_extends(self, parent: ProjectTypesOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypesOverrideNode, ValidationError]:
+        result = ProjectTypesOverrideNode()
+        for name, override in self.project_type_overrides.items():
+            parent_override = parent.project_type_overrides.get(name) if parent else None
+            match override.resolve_extends(parent_override, linkers, compilers):
+                case Err() as err:
+                    return err
+                case Ok(value):
+                    result.project_type_overrides[name] = value
+        return Ok(result)
 
-    def add_project_type(self, project_type:ProjectTypeSpecificOverrideNode):
-        self._project_types[project_type.name] = project_type
-
-    def merge_with(self, other: ProjectTypesOverrideNode, parent_list_name_to_ignore: set[str] = None) -> ProjectTypesOverrideNode:
-        if not other:
-            return copy.deepcopy(self)
-        assert type(other) is type(self), "Type mismatch"
-        result = ProjectTypesOverrideNode(self.name)
-        result._properties = self.properties.merge_with(other.properties, parent_list_name_to_ignore)
-        
-        if parent_list_name_to_ignore:
-            parent_list_name_to_ignore.update(self.properties.explicit_list_names())
-        else :
-            parent_list_name_to_ignore = self.properties.explicit_list_names()
-
-        for project_type in self._project_types.values():
-            other_project_type = other._project_types.get(project_type.name)
-            if other_project_type: # project type in both
-                result.add_project_type(project_type.merge_with(other_project_type, parent_list_name_to_ignore))
-            else: # project type only in self
-                result.add_project_type(copy.deepcopy(project_type))
-        
-        for project_type_name, other_project_type in other._project_types.items():
-            if project_type_name not in self._project_types: # Only in parents
-                self_linker = ProjectTypeSpecificOverrideNode(other_project_type.name)
-                result.add_project_type(self_linker.merge_with(other_project_type, parent_list_name_to_ignore))
-
-        return result
-    
-    def apply_modifiers(self) -> ProjectTypesOverrideNode:
-        result = ProjectTypesOverrideNode(self.name)
-        result._properties = self.properties.apply_modifiers()
-        for project_type in self._project_types.values():
-            result.add_project_type(project_type.apply_modifiers())
-        return result
-
-    def dispatch(self, properties: PropertyDict) -> ProjectTypesOverrideNode:
-        result = ProjectTypesOverrideNode(self.name)
-        result._properties = self.properties.dispatch(properties)
-        for project_type in self._project_types.values():
-            result.add_project_type(project_type.dispatch(result.properties))
-        return result

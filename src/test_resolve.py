@@ -11,7 +11,7 @@ def test_find_compiler_and_linker():
     
 
     # Test finding existing compiler and linker
-    (compiler_override, linker_override) = find_compiler_and_linker_specific_overrides(context, "gcc", "ld", "test").unwrap()
+    (compiler_override, linker_override) = find_compiler_and_linker_specific_overrides(context, "gcc", "ld", "test", "debug").unwrap()
     print(f"compiler override: {compiler_override.name}")
     print(f"   flags: {compiler_override.flags}")
     print(f"   defines: {compiler_override.defines}")

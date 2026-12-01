@@ -171,7 +171,7 @@ class CompilersOverrideNode:
                     return resolve_extends_feature_list(own, base, rules)
                 
         def feature_rules_for(name: str) -> FeatureRuleNodeList:
-            rules = linkers.get(name)
+            rules = compilers.get(name)
             return rules.feature_rule_list if rules else FeatureRuleNodeList()
 
         # Applique d'abord les extends du common, pour que les overrides spécifiques

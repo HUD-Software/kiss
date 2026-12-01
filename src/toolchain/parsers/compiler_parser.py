@@ -78,12 +78,6 @@ def yaml_parse_compiler_feature(data: dict) -> CompilerFeatureNode:
     if not name or not isinstance(name, str):
         raise ValueError("Missing 'name' for feature as string")
 
-    # # optional description
-    # description = data.get("description", "")
-    # if description and not isinstance(description, str):
-    #     raise ValueError("'description' for feature must be a string")
-
-    
     # Create the feature and load informations
     node = CompilerFeatureNode(name)
     for key, value in data.items():

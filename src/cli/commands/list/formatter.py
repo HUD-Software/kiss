@@ -213,22 +213,17 @@ def _(box_name: str, compilers_override_node: CompilersOverrideNode, ignore_empt
 @register_box(ProjectTypeSpecificOverrideNode)
 def _(box_name: str, project_type_specific_node: ProjectTypeSpecificOverrideNode, ignore_empty: bool, parent_box: Box):
     box = Box(box_name)
-    for properties in project_type_specific_node.properties.values():
-        properties.append_to_lines_print(box.lines, ignore_empty)
-    linker_overrides = to_box("linkers", project_type_specific_node.linkers, ignore_empty, box)
+    linker_overrides = to_box("linkers", project_type_specific_node.linker_overrides, ignore_empty, box)
     box.inner_boxes.append(linker_overrides)
-    compiler_overrides = to_box("compilers", project_type_specific_node.compilers, ignore_empty, box)
+    compiler_overrides = to_box("compilers", project_type_specific_node.compiler_overrides, ignore_empty, box)
     box.inner_boxes.append(compiler_overrides)
     return box
 
 @register_box(ProjectTypesOverrideNode)
 def _(box_name: str, project_types_override_node: ProjectTypesOverrideNode, ignore_empty: bool, parent_box: Box):
     box = Box(box_name)
-    for properties in project_types_override_node.properties.values():
-        properties.append_to_lines_print(box.lines, ignore_empty)
-    for project_type in project_types_override_node._project_types.values():
-        project_type_box = to_box("project types", project_type.name, project_type, ignore_empty, box)
-        box.inner_boxes.append(project_type_box)
+    for project_type_name, project_type in project_types_override_node.project_type_overrides.items():
+        box.inner_boxes.append(to_box(project_type_name, project_type, ignore_empty, box))
     return box
 
 @register_box(CompilerNode)
@@ -267,17 +262,21 @@ def _(box_name: str, linker_node: LinkerNode, ignore_empty: bool, parent_box: Bo
 def _(box_name: str, profile_node: ProfileNode, ignore_empty: bool, parent_box: Box):
     box = Box(box_name)
     box.lines.append(f"is_abstract: {profile_node.is_abstract}")
-    for properties in profile_node.properties.values():
-        properties.append_to_lines_print(box.lines, ignore_empty)
-    if profile_node.compilers:
-        compiler_overrides = to_box("compilers", profile_node.compilers, ignore_empty, box)
-        box.inner_boxes.append(compiler_overrides)
-    if profile_node.linkers:
-        linker_overrides = to_box("linkers", profile_node.linkers, ignore_empty, box)
-        box.inner_boxes.append(linker_overrides)
-    if profile_node.project_types:
-        project_type_overrides = to_box("project types", profile_node.project_types, ignore_empty, box)
-        box.inner_boxes.append(project_type_overrides)
+    if profile_node.icon:
+        box.lines.append(f"icon: {profile_node.icon}")
+    if profile_node.description:
+        box.lines.append(f"description: {profile_node.description}")
+    if profile_node.extends:
+            box.lines.append(f"extends: {profile_node.extends}")
+    if profile_node.linker_overrides:
+        linker_overrides_box = to_box("linkers", profile_node.linker_overrides, ignore_empty, box)
+        box.inner_boxes.append(linker_overrides_box)
+    if profile_node.compiler_overrides:
+        compiler_overrides_box = to_box("compilers", profile_node.compiler_overrides, ignore_empty, box)
+        box.inner_boxes.append(compiler_overrides_box)
+    if profile_node.project_type_overrides:
+        project_type_overrides_box = to_box("project types", profile_node.project_type_overrides, ignore_empty, box)
+        box.inner_boxes.append(project_type_overrides_box)
     return box
 
 @register_box(ProjectTypeNode)

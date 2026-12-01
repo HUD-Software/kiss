@@ -304,19 +304,14 @@ def test_empty_extends_1():
     #   remove-flags: []
     #   features: [] # Override = False
     #   remove-features: []
-    #   ld:
-    #     flags: [] # Override = False
-    #     remove-flags: []
-    #     features: [] # Override = False
-    #     remove-features: []
     result = LinkersOverrideNode().resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["CL0_2"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["CL0_F2"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -357,19 +352,14 @@ def test_empty_extends_2():
     #   remove-flags: []
     #   features: [] # Override = False
     #   remove-features: []
-    #   ld:
-    #     flags: [] # Override = False
-    #     remove-flags: []
-    #     features: [] # Override = False
-    #     remove-features: []
     result = LinkersOverrideNode().resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["C0", "C2"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["CF0", "CF2"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -410,19 +400,14 @@ def test_empty_extends_3():
     #   remove-flags: []
     #   features: [] # Override = False
     #   remove-features: []
-    #   ld:
-    #     flags: [] # Override = False
-    #     remove-flags: []
-    #     features: [] # Override = False
-    #     remove-features: []
     result = LinkersOverrideNode().resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["C2"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["CF2"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -463,19 +448,14 @@ def test_empty_extends_4():
     #   remove-flags: []
     #   features: [] # Override = False
     #   remove-features: []
-    #   ld:
-    #     flags: [] # Override = False
-    #     remove-flags: []
-    #     features: [] # Override = False
-    #     remove-features: []
     result = LinkersOverrideNode().resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["C0", "C2"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["CF0", "CF2"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -607,16 +587,6 @@ def test_common_only_1_extends_1():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_1()
 
-    # linkers: (Result)
-    #   flags: [E0, E3] # Override = True
-    #   remove-flags: [E1, E2]
-    #   features: [EF0, EF3] # Override = True
-    #   remove-features: [EF1, EF2]
-    #   ld:
-    #     flags: [E0, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [EF0, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
@@ -668,16 +638,6 @@ def test_common_only_1_extends_2():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_1()
 
-    # linkers: (Result)
-    #   flags: [E0, E3] # Override = False
-    #   remove-flags: [E1, E2]
-    #   features: [EF0, EF3] # Override = False
-    #   remove-features: [EF1, EF2]
-    #   ld:
-    #     flags: [E0, E3] # Override = True
-    #     remove-flags: [LD2]
-    #     features: [EF0, EF3] # Override = True
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
     
     # Validate result
@@ -729,16 +689,6 @@ def test_common_only_1_extends_3():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_1()
 
-    # linkers: (Result)
-    #   flags: [E0, E3] # Override = True
-    #   remove-flags: [E1, E2]
-    #   features: [EF0, EF3] # Override = True
-    #   remove-features:  [EF1, EF2]
-    #   ld:
-    #     flags: [E0, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [EF0, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
@@ -790,16 +740,6 @@ def test_common_only_1_extends_4():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_1()
 
-    # linkers: (Result)
-    #   flags: [E0, E3] # Override = True
-    #   remove-flags: [E1, E2]
-    #   features: [EF0, EF3] # Override = True
-    #   remove-features: [EF1, EF2]
-    #   ld:
-    #     flags: [E0, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [EF0, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
@@ -851,24 +791,14 @@ def test_common_only_2_extends_1():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_2()
 
-    # linkers: (Result)
-    #   flags: [E3] # Override = False
-    #   remove-flags: [E1, E2]
-    #   features: [EF3] # Override = False
-    #   remove-features: [EF1, EF2]
-    #   ld:
-    #     flags: [C2, LD1, C3, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["E3"])
+    assert result.common_linker.flags.values == set(["CL0_2","E3"])
     assert result.common_linker.flags.remove_modifiers.values == set(["E1", "E2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["EF3"])
+    assert result.common_linker.features.values == set(["CL0_F2", "EF3"])
     assert result.common_linker.features.remove_modifiers.values == set(["EF1", "EF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -912,24 +842,14 @@ def test_common_only_2_extends_2():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_2()
 
-    # linkers: (Result)
-    #   flags: [E3] # Override = False
-    #   remove-flags: [E1, E2]
-    #   features: [EF3] # Override = False
-    #   remove-features: [EF1, EF2]
-    #   ld:
-    #     flags: [C0, C2, LD1, C3, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF0, CF2, LDF1, CF3, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
     
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["E3"])
+    assert result.common_linker.flags.values == set(["C0", "C2", "E3"])
     assert result.common_linker.flags.remove_modifiers.values == set(["E1", "E2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["EF3"])
+    assert result.common_linker.features.values == set(["CF0", "CF2", "EF3"])
     assert result.common_linker.features.remove_modifiers.values == set(["EF1", "EF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -973,24 +893,14 @@ def test_common_only_2_extends_3():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_2()
 
-    # linkers: (Result)
-    #   flags: [E3] # Override = False
-    #   remove-flags: [C1, C3]
-    #   features: [EF3] # Override = False
-    #   remove-features: [CF1, CF3]
-    #   ld:
-    #     flags: [C2, LD1, C3, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["E3"])
+    assert result.common_linker.flags.values == set(["C2", "E3"])
     assert result.common_linker.flags.remove_modifiers.values == set(["E1", "E2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["EF3"])
+    assert result.common_linker.features.values == set(["CF2","EF3"])
     assert result.common_linker.features.remove_modifiers.values == set(["EF1", "EF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1034,24 +944,14 @@ def test_common_only_2_extends_4():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_2()
 
-    # linkers: (Result)
-    #   flags: [E3] # Override = False
-    #   remove-flags: [E1, E2]
-    #   features: [EF3] # Override = False
-    #   remove-features: [EF1, EF2]
-    #   ld:
-    #     flags: [C2, LD1, C3, E3] # Override = False
-    #     remove-flags: [LD2]
-    #     features: [CF2, LDF1, CF3, EF3] # Override = False
-    #     remove-features: [LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["E3"])
+    assert result.common_linker.flags.values == set(["C0", "C2", "E3"])
     assert result.common_linker.flags.remove_modifiers.values == set(["E1", "E2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["EF3"])
+    assert result.common_linker.features.values == set(["CF0", "CF2", "EF3"])
     assert result.common_linker.features.remove_modifiers.values == set(["EF1", "EF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1206,25 +1106,14 @@ def test_a_extends_1():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_linker_override_node_a_1()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [C2, LD1, C3, ALD1, ALD3, AC3]  # Override = False
-    #     remove-flags: [ALD2, AC4]
-    #     features: [CF2, LDF1, CF3, ACF3, ALDF1, ALDF3]  # Override = False
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["CL0_2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CL0_F2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1342,25 +1231,14 @@ def test_c_extends_1():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_c()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD0, ALD1, ALD3]  # Override = True
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF0, ALDF1, ALDF3]  # Override = True
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["CL0_2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CL0_F2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1476,25 +1354,14 @@ def test_a_extends_2():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_linker_override_node_a_1()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD1, ALD3, AC3, LD1, C3, C0, C2]  # Override = False
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF1, ALDF3, ACF3, CF0, CF2, LDF1, CF3]  # Override = False
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["C0", "C2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CF0", "CF2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1626,10 +1493,10 @@ def test_c_extends_2():
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["C0", "C2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CF0", "CF2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1678,17 +1545,6 @@ def test_d_extends_2():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_d()
 
-    # child
-    # linkers:
-    #   flags: [AC0, AC3, AC4]  # Override = True
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [AC0, ACF3, ACF4]  # Override = True
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD0, ALD1, ALD3]  # Override = True
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF0, ALDF1, ALDF3]  # Override = True
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
@@ -1745,25 +1601,14 @@ def test_a_extends_3():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_linker_override_node_a_1()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD1, ALD3, AC3, LD0, LD1, C3]  # Override = False
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF1, ALDF3, ACF3, CF0, CF2, LDF1, CF3]  # Override = False
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["C2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CF2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -1879,25 +1724,14 @@ def test_c_extends_3():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_c()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD0, ALD1, ALD3]  # Override = True
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF0, ALDF1, ALDF3]  # Override = True
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["C2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CF2","ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2013,25 +1847,14 @@ def test_a_extends_4():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_linker_override_node_a_1()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD1, ALD3, AC3, LD0, LD1, C3]  # Override = False
-    #     remove-flags:  [ALD2, AC4]
-    #     features: [ALDF1, ALDF3, ACF3, CF0, CF2, LDF1, CF3]  # Override = False
-    #     remove-features:  [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["C0", "C2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CF0", "CF2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2147,25 +1970,14 @@ def test_c_extends_4():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_c()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD0, ALD1, ALD3]  # Override = True
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF0, ALDF1, ALDF3]  # Override = True
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["C0", "C2", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["CF0", "CF2", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2271,25 +2083,14 @@ def test_a_extends_common_only_1():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_linker_override_node_a_1()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD1, ALD3, AC3, E0, E3]  # Override = False
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF1, ALDF3, ACF3,  EF0, EF3]  # Override = False
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["E0", "E3", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["EF0", "EF3", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2385,25 +2186,14 @@ def test_c_extends_common_only_1():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_c()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD0, ALD1, ALD3]  # Override = True
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF0, ALDF1, ALDF3]  # Override = True
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["E0", "E3", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["EF0", "EF3", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2499,25 +2289,14 @@ def test_a_extends_common_only_2():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_linker_override_node_a_1()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features: [ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD1, ALD3, AC3, E3]  # Override = False
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF1, ALDF3, ACF3, EF3]  # Override = False
-    #     remove-features: [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["E3", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["EF3", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2613,25 +2392,14 @@ def test_c_extends_common_only_2():
     #     remove-features: [ALDF2, ACF4]
     child_linker_node = create_c()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [AC3, AC4]  # Override = False
-    #   remove-flags: [AC1, ALD1, AC2]
-    #   features: [ACF3, ACF4]  # Override = False
-    #   remove-features:[ACF1, ALDF1, ACF2]
-    #   ld:
-    #     flags: [ALD0, ALD1, ALD3]  # Override = True
-    #     remove-flags: [ALD2, AC4]
-    #     features: [ALDF0, ALDF1, ALDF3]  # Override = True
-    #     remove-features:  [ALDF2, ACF4]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["AC3", "AC4"])
+    assert result.common_linker.flags.values == set(["E3", "AC3", "AC4"])
     assert result.common_linker.flags.remove_modifiers.values == set(["AC1", "ALD1", "AC2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["ACF3", "ACF4"])
+    assert result.common_linker.features.values == set(["EF3", "ACF3", "ACF4"])
     assert result.common_linker.features.remove_modifiers.values == set(["ACF1", "ALDF1", "ACF2"])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2848,21 +2616,14 @@ def test_linker_only_1_extends_common_only_1():
     #     remove-features: [LDF1, LDF2]
     child_linker_node = create_linker_only_1()
 
-    # child
-    # linkers: (Extended)
-    #   ld:
-    #     flags: [LD0, LD3] # Override = True
-    #     remove-flags: [LD1, LD2] 
-    #     features: [LDF0, LDF3] # Override = True
-    #     remove-features: [LDF1, LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["E0", "E3"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["EF0", "EF3"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2897,21 +2658,14 @@ def test_linker_only_1_extends_common_only_2():
     #     remove-features: [LDF1, LDF2]
     child_linker_node = create_linker_only_1()
 
-    # child
-    # linkers: (Extended)
-    #   ld:
-    #     flags: [LD0, LD3] # Override = True
-    #     remove-flags: [LD1, LD2] 
-    #     features: [LDF0, LDF3] # Override = True
-    #     remove-features: [LDF1, LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["E3"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["EF3"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2945,21 +2699,14 @@ def test_linker_only_2_extends_common_only_1():
     #     remove-features: [LDF1, LDF2]
     child_linker_node = create_linker_only_2()
 
-    # child
-    # linkers: (Extended)
-    #   ld:
-    #     flags: [E0, E3, LD3] # Override = False
-    #     remove-flags: [LD1, LD2] 
-    #     features: [EF0, EF3, LDF3] # Override = False
-    #     remove-features: [LDF1, LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["E0", "E3"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["EF0", "EF3"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -2993,21 +2740,14 @@ def test_linker_only_2_extends_common_only_2():
     #     remove-features: [LDF1, LDF2]
     child_linker_node = create_linker_only_2()
 
-    # child
-    # linkers: (Extended)
-    #   ld:
-    #     flags: [E3, LD3] # Override = False
-    #     remove-flags: [LD1, LD2] 
-    #     features: [EF3, LDF3] # Override = False
-    #     remove-features: [LDF1, LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["E3"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["EF3"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -3042,21 +2782,14 @@ def test_common_only_1_extends_linker_only_1():
     #     remove-features: [LDF1, LDF2]
     child_linker_node = create_linker_only_1()
 
-    # child
-    # linkers: (Extended)
-    #   ld:
-    #     flags: [LD0, LD3] # Override = True
-    #     remove-flags: [LD1, LD2] 
-    #     features: [LDF0, LDF3] # Override = True
-    #     remove-features: [LDF1, LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["E0", "E3"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["EF0", "EF3"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -3091,21 +2824,14 @@ def test_common_only_1_extends_linker_only_2():
     #     remove-features: [LDF1, LDF2]
     child_linker_node = create_linker_only_1()
 
-    # child
-    # linkers: (Extended)
-    #   ld:
-    #     flags: [LD0, LD3] # Override = True
-    #     remove-flags: [LD1, LD2] 
-    #     features: [LDF0, LDF3] # Override = True
-    #     remove-features: [LDF1, LDF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set([])
+    assert result.common_linker.flags.values == set(["E3"])
     assert result.common_linker.flags.remove_modifiers.values == set([])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set([])
+    assert result.common_linker.features.values == set(["EF3"])
     assert result.common_linker.features.remove_modifiers.values == set([])
     ld = result.linker_overrides.get("ld")
     assert ld
@@ -3138,20 +2864,14 @@ def test_common_only_2_extends_linker_only_1():
     #   remove-features: [EF1, EF2]
     child_linker_node = create_common_only_2()
 
-    # child
-    # linkers: (Extended)
-    #   flags: [E3] # Override = False
-    #   remove-flags: [E1, E2]
-    #   features: [EF3] # Override = False
-    #   remove-features: [EF1, EF2]
     result = child_linker_node.resolve_extends(extended_base_linker_node, {}).unwrap()
 
     # Validate result
     assert result.common_linker.flags.override == False
-    assert result.common_linker.flags.values == set(["E3"])
+    assert result.common_linker.flags.values == set(["E3", "E0"])
     assert result.common_linker.flags.remove_modifiers.values == set(["E1", "E2"])
     assert result.common_linker.features.override == False
-    assert result.common_linker.features.values == set(["EF3"])
+    assert result.common_linker.features.values == set(["EF3", "EF0"])
     assert result.common_linker.features.remove_modifiers.values == set(["EF1", "EF2"])
     assert len(result.linker_overrides) == 0
 

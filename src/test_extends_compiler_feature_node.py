@@ -836,10 +836,10 @@ def test_extends_linker_override_1():
     assert feature_level_1.features.values == set(["L0_F3", "L1_F2", "L1_F3"])
     assert feature_level_1.features.remove_modifiers.values == set(["L1_F1"])
     assert feature_level_1.linkers.common_linker.flags.override == level_1_override
-    assert feature_level_1.linkers.common_linker.flags.values == set(["CL1_2"])
+    assert feature_level_1.linkers.common_linker.flags.values == set(["CL0_2", "CL1_2"])
     assert feature_level_1.linkers.common_linker.flags.remove_modifiers.values == set(["CL1_1", "CL1_3"])
     assert feature_level_1.linkers.common_linker.features.override == level_1_override
-    assert feature_level_1.linkers.common_linker.features.values == set(["CL1_F2"])
+    assert feature_level_1.linkers.common_linker.features.values == set(["CL0_F2", "CL1_F2"])
     assert feature_level_1.linkers.common_linker.features.remove_modifiers.values == set(["CL1_F1", "CL1_F3"])
     ld = feature_level_1.linkers.linker_overrides.get("ld")
     assert ld
@@ -867,10 +867,10 @@ def test_extends_linker_override_1():
     assert feature_level_2.features.values == set(["L0_F3", "L1_F3", "L2_F2", "L2_F3"])
     assert feature_level_2.features.remove_modifiers.values == set( ["L2_F1"])
     assert feature_level_2.linkers.common_linker.flags.override == level_2_override
-    assert feature_level_2.linkers.common_linker.flags.values == set(["CL2_2"])
+    assert feature_level_2.linkers.common_linker.flags.values == set(["CL0_2", "CL1_2", "CL2_2"])
     assert feature_level_2.linkers.common_linker.flags.remove_modifiers.values == set(["CL2_1", "CL2_3"])
     assert feature_level_2.linkers.common_linker.features.override == level_2_override
-    assert feature_level_2.linkers.common_linker.features.values == set(["CL2_F2"])
+    assert feature_level_2.linkers.common_linker.features.values == set(["CL0_F2", "CL1_F2", "CL2_F2"])
     assert feature_level_2.linkers.common_linker.features.remove_modifiers.values == set(["CL2_F1", "CL2_F3"])
     ld = feature_level_2.linkers.linker_overrides.get("ld")
     assert ld
@@ -944,10 +944,10 @@ def test_extends_linker_override_2():
     assert feature_level_1.features.values == set(["L0_F3", "L1_F2", "L1_F3"])
     assert feature_level_1.features.remove_modifiers.values == set(["L1_F1"])
     assert feature_level_1.linkers.common_linker.flags.override == level_1_override
-    assert feature_level_1.linkers.common_linker.flags.values == set(["CL1_2"])
+    assert feature_level_1.linkers.common_linker.flags.values == set(["CL0_2", "CL1_2"])
     assert feature_level_1.linkers.common_linker.flags.remove_modifiers.values == set(["CL1_1", "CL1_3"])
     assert feature_level_1.linkers.common_linker.features.override == level_1_override
-    assert feature_level_1.linkers.common_linker.features.values == set(["CL1_F2"])
+    assert feature_level_1.linkers.common_linker.features.values == set(["CL0_F2", "CL1_F2"])
     assert feature_level_1.linkers.common_linker.features.remove_modifiers.values == set(["CL1_F1", "CL1_F3"])
     ld = feature_level_1.linkers.linker_overrides.get("ld")
     assert ld
@@ -975,10 +975,10 @@ def test_extends_linker_override_2():
     assert feature_level_2.features.values == set(["L0_F3", "L1_F3", "L2_F2", "L2_F3"])
     assert feature_level_2.features.remove_modifiers.values == set( ["L2_F1"])
     assert feature_level_2.linkers.common_linker.flags.override == level_2_override
-    assert feature_level_2.linkers.common_linker.flags.values == set(["CL2_2"])
+    assert feature_level_2.linkers.common_linker.flags.values == set(["CL0_2", "CL1_2", "CL2_2"])
     assert feature_level_2.linkers.common_linker.flags.remove_modifiers.values == set(["CL2_1", "CL2_3"])
     assert feature_level_2.linkers.common_linker.features.override == level_2_override
-    assert feature_level_2.linkers.common_linker.features.values == set(["CL2_F2"])
+    assert feature_level_2.linkers.common_linker.features.values == set(["CL0_F2", "CL1_F2", "CL2_F2"])
     assert feature_level_2.linkers.common_linker.features.remove_modifiers.values == set(["CL2_F1", "CL2_F3"])
     ld = feature_level_2.linkers.linker_overrides.get("ld")
     assert ld
@@ -1083,10 +1083,10 @@ def test_extends_linker_override_3():
     assert feature_level_2.features.values == set(["L1_F3", "L2_F2", "L2_F3"])
     assert feature_level_2.features.remove_modifiers.values == set( ["L2_F1"])
     assert feature_level_2.linkers.common_linker.flags.override == level_2_override
-    assert feature_level_2.linkers.common_linker.flags.values == set(["CL2_2"])
+    assert feature_level_2.linkers.common_linker.flags.values == set(["CL1_2", "CL2_2"])
     assert feature_level_2.linkers.common_linker.flags.remove_modifiers.values == set(["CL2_1", "CL2_3"])
     assert feature_level_2.linkers.common_linker.features.override == level_2_override
-    assert feature_level_2.linkers.common_linker.features.values == set(["CL2_F2"])
+    assert feature_level_2.linkers.common_linker.features.values == set(["CL1_F2", "CL2_F2"])
     assert feature_level_2.linkers.common_linker.features.remove_modifiers.values == set(["CL2_F1", "CL2_F3"])
     ld = feature_level_2.linkers.linker_overrides.get("ld")
     assert ld
@@ -1159,10 +1159,10 @@ def test_extends_linker_override_4():
     assert feature_level_1.features.values == set(["L0_F3", "L1_F2", "L1_F3"])
     assert feature_level_1.features.remove_modifiers.values == set(["L1_F1"])
     assert feature_level_1.linkers.common_linker.flags.override == level_1_override
-    assert feature_level_1.linkers.common_linker.flags.values == set(["CL1_2"])
+    assert feature_level_1.linkers.common_linker.flags.values == set(["CL0_2", "CL1_2"])
     assert feature_level_1.linkers.common_linker.flags.remove_modifiers.values == set(["CL1_1", "CL1_3"])
     assert feature_level_1.linkers.common_linker.features.override == level_1_override
-    assert feature_level_1.linkers.common_linker.features.values == set(["CL1_F2"])
+    assert feature_level_1.linkers.common_linker.features.values == set(["CL0_F2", "CL1_F2"])
     assert feature_level_1.linkers.common_linker.features.remove_modifiers.values == set(["CL1_F1", "CL1_F3"])
     ld = feature_level_1.linkers.linker_overrides.get("ld")
     assert ld
@@ -1297,10 +1297,10 @@ def test_extends_linker_override_5():
     assert feature_level_2.features.values == set(["L1_F3", "L2_F2", "L2_F3"])
     assert feature_level_2.features.remove_modifiers.values == set( ["L2_F1"])
     assert feature_level_2.linkers.common_linker.flags.override == level_2_override
-    assert feature_level_2.linkers.common_linker.flags.values == set(["CL2_2"])
+    assert feature_level_2.linkers.common_linker.flags.values == set(["CL1_2", "CL2_2"])
     assert feature_level_2.linkers.common_linker.flags.remove_modifiers.values == set(["CL2_1", "CL2_3"])
     assert feature_level_2.linkers.common_linker.features.override == level_2_override
-    assert feature_level_2.linkers.common_linker.features.values == set(["CL2_F2"])
+    assert feature_level_2.linkers.common_linker.features.values == set(["CL1_F2", "CL2_F2"])
     assert feature_level_2.linkers.common_linker.features.remove_modifiers.values == set(["CL2_F1", "CL2_F3"])
     ld = feature_level_2.linkers.linker_overrides.get("ld")
     assert ld
@@ -1373,10 +1373,10 @@ def test_extends_linker_override_6():
     assert feature_level_1.features.values == set(["L0_F3", "L1_F2", "L1_F3"])
     assert feature_level_1.features.remove_modifiers.values == set(["L1_F1"])
     assert feature_level_1.linkers.common_linker.flags.override == level_1_override
-    assert feature_level_1.linkers.common_linker.flags.values == set(["CL1_2"])
+    assert feature_level_1.linkers.common_linker.flags.values == set(["CL0_2", "CL1_2"])
     assert feature_level_1.linkers.common_linker.flags.remove_modifiers.values == set(["CL1_1", "CL1_3"])
     assert feature_level_1.linkers.common_linker.features.override == level_1_override
-    assert feature_level_1.linkers.common_linker.features.values == set(["CL1_F2"])
+    assert feature_level_1.linkers.common_linker.features.values == set(["CL0_F2", "CL1_F2"])
     assert feature_level_1.linkers.common_linker.features.remove_modifiers.values == set(["CL1_F1", "CL1_F3"])
     ld = feature_level_1.linkers.linker_overrides.get("ld")
     assert ld

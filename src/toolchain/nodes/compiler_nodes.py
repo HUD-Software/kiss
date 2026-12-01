@@ -91,23 +91,35 @@ class CompilerSpecificOverrideNode:
         return hash(self.name)
     
     def resolve_extends(self, parent: CompilerSpecificOverrideNode | None, compiler_feature_rules: FeatureRuleNodeList, linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
+        # Only compiler with same name can be extended, otherwise it's an error
         if parent:
             if(self.name != parent.name):
                 return Err(InvalidExtends(self.name, parent.name))
 
-        parent_flags = parent.flags if parent else StrList()
-        parent_features = parent.features if parent else FeatureStrList()
-        parent_defines = parent.defines if parent else StrList()
-
         result = CompilerSpecificOverrideNode(self.name)
+
+        # Extends flags
+        parent_flags = parent.flags if parent else StrList()
         result.flags = resolve_extends_str_list(self.flags, parent_flags)
+        
+        # Extends features
+        parent_features = parent.features if parent else FeatureStrList()
         match resolve_extends_feature_list(self.features,parent_features, compiler_feature_rules):
             case Err() as err:
                 return err
             case Ok(feature_list):
                 result.features = feature_list
+
+        # Extends defines
+        parent_defines = parent.defines if parent else StrList()
         result.defines = resolve_extends_str_list(self.defines, parent_defines)
-        result.linker_overrides = self.linker_overrides.resolve_extends(parent, linkers)
+
+        # Extends the linker overrides, using the parent if available
+        match self.linker_overrides.resolve_extends(parent.linker_overrides if parent else None, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.linker_overrides = value
         return Ok(result)
         
 class CompilersOverrideNode:
@@ -127,112 +139,117 @@ class CompilersOverrideNode:
     def resolve_extends(self, parent: CompilersOverrideNode | None,  compilers : dict[str, CompilerNode], linkers : dict[str, LinkerNode]) -> Result[CompilersOverrideNode, ValidationError]:
         result = CompilersOverrideNode()
         
-        # Apply all extends modifiers of the common part first, so that the linker-specific
-        # overrides (LinkerSpecificOverrideNode) are then resolved against an already-cleaned base.
-        # Ingore compiler feature rule for now, the check will be done when we will merge common with childs
+        def merge_str_list_with_parent(own: StrList, common: StrList, parent: StrList) -> StrList:
+            # Si le common ou la liste elle-même est en override, on ignore le parent
+            base = common if (common.override or own.override) else resolve_extends_str_list(common, parent)
+            return resolve_extends_str_list(own, base)
+
+
+        def merge_feature_str_list_with_parent(
+            own: FeatureStrList, common: FeatureStrList, parent: FeatureStrList, rules: FeatureRuleNodeList
+        ) -> Result[FeatureStrList, ValidationError]:
+            if common.override or own.override:
+                return resolve_extends_feature_list(own, common, rules)
+
+            match resolve_extends_feature_list(common, parent, rules):
+                case Err() as err:
+                    return err
+                case Ok(base):
+                    return resolve_extends_feature_list(own, base, rules)
+                
+        def feature_rules_for(name: str) -> FeatureRuleNodeList:
+            rules = linkers.get(name)
+            return rules.feature_rule_list if rules else FeatureRuleNodeList()
+
+        # Applique d'abord les extends du common, pour que les overrides spécifiques
+        # soient résolus sur une base déjà nettoyée.
         match self.common_compiler.resolve_extends(None, FeatureRuleNodeList(), linkers):
             case Err() as err:
                 return err
             case Ok(value):
-                self_common_compiler_remove_applied = value
+                common : CompilerSpecificOverrideNode = value
 
         if parent:
-            def merge_str_list_with_parent(self_str_list: StrList, self_common_str_list: StrList, parent_str_list: StrList):
-                # If self common or self str list override ignore parent
-                # Merge list the common
-                override = self_common_str_list.override or self_str_list.override
-                # If common list don't have values we merge with parent
-                base = self_common_str_list if override else resolve_extends_str_list(self_common_str_list, parent_str_list)
-                return resolve_extends_str_list(self_str_list, base)
-                
-            def merge_feature_str_list_with_parent(self_feature_str_list: FeatureStrList, self_common_feature_str_list: FeatureStrList, parent_feature_str_list: FeatureStrList, feature_rules: FeatureRuleNodeList) -> Result[FeatureStrList, ValidationError]:
-                # If self common or self feature str list override ignore parent
-                # Merge list the common
-                if self_common_feature_str_list.override or self_feature_str_list.override:
-                    base = self_common_feature_str_list
-                # If common list don't have values we merge with parent
-                else:
-                    match resolve_extends_feature_list(self_common_feature_str_list, parent_feature_str_list, feature_rules):
-                        case Err() as err:
-                            return err
-                        case Ok(value):
-                            base = value
-                return resolve_extends_feature_list(self_feature_str_list, base, feature_rules)
-                        
-            # Merge all self compiler override with common and parent
-            for compiler_override_name, compiler_override in self.compiler_overrides.items():
-                result_override = CompilerSpecificOverrideNode(compiler_override_name)
-                parent_compiler_override = parent.compiler_overrides.get(compiler_override_name)
+            # Overrides merge avec self + parent
+            for name, override in self.compiler_overrides.items():
+                # Si l'override est présent dans le parent, on merge avec le parent
+                # Sinon on merge avec le common du parent
+                parent_override = parent.compiler_overrides.get(name)
+                parent_source = parent_override or parent.common_compiler  
 
+                result_override = CompilerSpecificOverrideNode(name)
                 # Merge flags
-                # If the parent have a specific compiler, merge with it else merge with common
-                parent_compiler_flags = (parent_compiler_override.flags if parent_compiler_override else None) or parent.common_compiler.flags
-                result_override.flags = merge_str_list_with_parent(compiler_override.flags, self_common_compiler_remove_applied.flags, parent_compiler_flags)
-
-                # Merge defines
-                # If the parent have a specific compiler, merge with it else merge with common
-                parent_compiler_defines = (parent_compiler_override.defines if parent_compiler_override else None) or parent.common_compiler.defines
-                result_override.defines = merge_str_list_with_parent(compiler_override.defines, self_common_compiler_remove_applied.defines, parent_compiler_defines)
+                result_override.flags = merge_str_list_with_parent(override.flags, common.flags, parent_source.flags or parent.common_compiler.flags)
 
                 # Merge features
-                parent_compiler_features = (parent_compiler_override.features if parent_compiler_override else None) or parent.common_compiler.features
-                compiler_feature_rules = rules.feature_rule_list if (rules := compilers.get(compiler_override_name)) else FeatureRuleNodeList()
-                match merge_feature_str_list_with_parent(compiler_override.features, self_common_compiler_remove_applied.features, parent_compiler_features, compiler_feature_rules):
-                    case Err() as err:
-                        return err
-                    case Ok(feature_list):
-                            result_override.features = feature_list
-
-                result.compiler_overrides[compiler_override_name] = result_override
-                
-            # Copy all parent compiler override that are not in self
-            for compiler_override_name, parent_compiler_override in parent.compiler_overrides.items():
-                if compiler_override_name not in self.compiler_overrides:
-                    result_override = CompilerSpecificOverrideNode(compiler_override_name)
-                    result_override.flags.remove_modifiers = copy.deepcopy(parent_compiler_override.flags.remove_modifiers)
-                    result_override.features.remove_modifiers = copy.deepcopy(parent_compiler_override.features.remove_modifiers)
-    
-                    # Extends flags
-                    extended_common_flags = resolve_extends_str_list(self_common_compiler_remove_applied.flags, parent_compiler_override.flags)
-                    result_override.flags = resolve_extends_str_list(result_override.flags, extended_common_flags)
-
-                    # Extends defines
-                    extended_common_defines = resolve_extends_str_list(self_common_compiler_remove_applied.defines, parent_compiler_override.defines)
-                    result_override.defines = resolve_extends_str_list(result_override.defines, extended_common_defines)
-                    
-                    # Extends features
-                    compiler_feature_rules = rules.feature_rule_list if (rules := compilers.get(compiler_override_name)) else FeatureRuleNodeList()
-                    match resolve_extends_feature_list(self_common_compiler_remove_applied.features, parent_compiler_override.features, compiler_feature_rules):
-                        case Err() as err:
-                            return err
-                        case Ok(feature_list):
-                            match resolve_extends_feature_list(result_override.features, feature_list, compiler_feature_rules):
-                                case Err() as err:
-                                    return err
-                                case Ok(feature_list):
-                                    result_override.features = feature_list
-                    result.compiler_overrides[compiler_override_name] = result_override
-        else:
-            for compiler_override_name, compiler_override in self.compiler_overrides.items():
-                result_override = CompilerSpecificOverrideNode(compiler_override_name)
-
-                # Remove flags specified in common if no value is specified in compiler override
-                result_override.flags = resolve_extends_str_list(compiler_override.flags, self_common_compiler_remove_applied.flags)    
-
-                # Remove defines specified in common if no value is specified in compiler override
-                result_override.defines = resolve_extends_str_list(compiler_override.defines, self_common_compiler_remove_applied.defines)         
-
-                # Remove features specified in common if no value is specified in compiler override
-                compiler_feature_rules = rules.feature_rule_list if (rules := compilers.get(compiler_override_name)) else FeatureRuleNodeList()
-                match resolve_extends_feature_list(compiler_override.features, self_common_compiler_remove_applied.features, compiler_feature_rules):
+                match merge_feature_str_list_with_parent(
+                    override.features, common.features,
+                    parent_source.features or parent.common_compiler.features,
+                    feature_rules_for(name),
+                ):
                     case Err() as err:
                         return err
                     case Ok(feature_list):
                         result_override.features = feature_list
+                # Merge defines
+                result_override.defines = merge_str_list_with_parent(override.defines, common.defines, parent_source.defines or parent.common_compiler.defines)
+                result.compiler_overrides[name] = result_override
 
-                result.compiler_overrides[compiler_override_name] = result_override
+            # Overrides du parent absents de self
+            for name, parent_override in parent.compiler_overrides.items():
+                # Si l'override est déjà présent dans self, on l'a déjà traité dans la boucle précédente
+                if name in self.compiler_overrides:
+                    continue
+                    
+                result_override = CompilerSpecificOverrideNode(name)
+                # Merge flags, on garde les flags supprimés du parent
+                result_override.flags = merge_str_list_with_parent(result_override.flags, common.flags, parent_override.flags)
+                result_override.flags.remove_modifiers = copy.deepcopy(parent_override.flags.remove_modifiers)
 
-        result.common_compiler = self_common_compiler_remove_applied
+                # Merge features, on garde les features supprimées du parent
+                match merge_feature_str_list_with_parent(
+                    result_override.features, common.features, parent_override.features, feature_rules_for(name)
+                ):
+                    case Err() as err:
+                        return err
+                    case Ok(feature_list):
+                        result_override.features = feature_list
+                        result_override.features.remove_modifiers = copy.deepcopy(parent_override.features.remove_modifiers)
+
+                # Merge defines, on garde les defines supprimés du parent
+                result_override.defines = merge_str_list_with_parent(result_override.defines, common.defines, parent_override.defines)
+                result_override.defines.remove_modifiers = copy.deepcopy(parent_override.defines.remove_modifiers)
+
+                result.compiler_overrides[name] = result_override
+        else:
+            for name, override in self.compiler_overrides.items():
+                result_override = CompilerSpecificOverrideNode(name)
+
+                # Merge flags avec le common, en ignorant le parent car il n'y en a pas
+                result_override.flags = resolve_extends_str_list(override.flags, common.flags)
+
+                # Merge features avec le common, en ignorant le parent car il n'y en a pas
+                match resolve_extends_feature_list(override.features, common.features, feature_rules_for(name)):
+                    case Err() as err:
+                        return err
+                    case Ok(feature_list):
+                        result_override.features = feature_list
+                        
+                # Merge defines avec le common, en ignorant le parent car il n'y en a pas
+                result_override.defines = resolve_extends_str_list(override.defines, common.defines)
+
+                result.compiler_overrides[name] = result_override
+
+        # Résolution du common
+        match self.common_compiler.resolve_extends(
+            parent.common_compiler if parent else None, FeatureRuleNodeList(),
+            linkers
+        ):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.common_compiler = value
+
         return Ok(result)
     
 class CompilerFeatureNodeList:

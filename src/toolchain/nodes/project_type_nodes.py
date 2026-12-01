@@ -1,6 +1,8 @@
 from __future__ import annotations
 import copy
+from result import Err, Ok, Result
 from toolchain.nodes.compiler_nodes import CompilerNode, CompilersOverrideNode
+from toolchain.nodes.feature_node import ValidationError
 from toolchain.nodes.linker_nodes import LinkerNode, LinkersOverrideNode
 from .property import Property, PropertyDict
 
@@ -41,19 +43,29 @@ class ProjectTypeNode:
     def __hash__(self):
         return hash(self.name)
    
-    def resolve_extends(self, parent: ProjectTypeNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> ProjectTypeNode:
-        result  = ProjectTypeNode(self.name)
+    def resolve_extends(self, parent: ProjectTypeNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypeNode, ValidationError]:
+        result = ProjectTypeNode(self.name)
         result.is_abstract = self.is_abstract
         result.icon = self.icon
         result.description = self.description
         result.extends = self.extends
-        
+
+        # Extends the linker overrides, using the parent if available
         parent_linker_override = parent.linker_overrides if parent else None
-        result.linker_overrides = self.linker_overrides.resolve_extends(parent_linker_override, linkers)
-        
+        match self.linker_overrides.resolve_extends(parent_linker_override, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.linker_overrides = value
+
+        # Extends the compiler overrides, using the parent if available
         parent_compiler_override = parent.compiler_overrides if parent else None
-        result.compiler_overrides = self.compiler_overrides.resolve_extends(parent_compiler_override, compilers, linkers)
-        return result
+        match self.compiler_overrides.resolve_extends(parent_compiler_override, compilers, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.compiler_overrides = value
+        return Ok(result)
 
 class ProjectTypeSpecificOverrideNode(Property):
     """Represents a per-project-type override inside a 'project-types:' node.

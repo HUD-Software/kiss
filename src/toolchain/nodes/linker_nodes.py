@@ -126,99 +126,103 @@ class LinkersOverrideNode:
     def __init__(self):
         self.common_linker = LinkerSpecificOverrideNode("")
         self.linker_overrides = dict[str, LinkerSpecificOverrideNode]()
-
+    
     def resolve_extends(self, parent: LinkersOverrideNode | None,  linkers : dict[str, LinkerNode]) -> Result[LinkersOverrideNode, ValidationError]:
         result = LinkersOverrideNode()
-        
-        # Apply all extends modifiers of the common part first, so that the linker-specific
-        # overrides (LinkerSpecificOverrideNode) are then resolved against an already-cleaned base.
+
+        def merge_str_list_with_parent(own: StrList, common: StrList, parent: StrList) -> StrList:
+            # Si le common ou la liste elle-même est en override, on ignore le parent
+            base = common if (common.override or own.override) else resolve_extends_str_list(common, parent)
+            return resolve_extends_str_list(own, base)
+
+
+        def merge_feature_str_list_with_parent(
+            own: FeatureStrList, common: FeatureStrList, parent: FeatureStrList, rules: FeatureRuleNodeList
+        ) -> Result[FeatureStrList, ValidationError]:
+            if common.override or own.override:
+                return resolve_extends_feature_list(own, common, rules)
+
+            match resolve_extends_feature_list(common, parent, rules):
+                case Err() as err:
+                    return err
+                case Ok(base):
+                    return resolve_extends_feature_list(own, base, rules)
+                
+        def feature_rules_for(name: str) -> FeatureRuleNodeList:
+            rules = linkers.get(name)
+            return rules.feature_rule_list if rules else FeatureRuleNodeList()
+
+        # Applique d'abord les extends du common, pour que les overrides spécifiques
+        # soient résolus sur une base déjà nettoyée.
         match self.common_linker.resolve_extends(None, FeatureRuleNodeList()):
             case Err() as err:
                 return err
             case Ok(value):
-                self_common_linker_remove_applied = value
+                common = value
 
         if parent:
-            def merge_str_list_with_parent(self_str_list: StrList, self_common_str_list: StrList, parent_str_list: StrList):
-                # If self common or self str list override ignore parent
-                # Merge list the common
-                override = self_common_str_list.override or self_str_list.override
-                # If common list don't have values we merge with parent
-                base = self_common_str_list if override else resolve_extends_str_list(self_common_str_list, parent_str_list)
-                return resolve_extends_str_list(self_str_list, base)
-                
-            def merge_feature_str_list_with_parent(self_feature_str_list: FeatureStrList, self_common_feature_str_list: FeatureStrList, parent_feature_str_list: FeatureStrList, feature_rules: FeatureRuleNodeList) -> Result[FeatureStrList, ValidationError]:
-                # If self common or self feature str list override ignore parent
-                # Merge list the common
-                if self_common_feature_str_list.override or self_feature_str_list.override:
-                    base = self_common_feature_str_list
-                # If common list don't have values we merge with parent
-                else:
-                    match resolve_extends_feature_list(self_common_feature_str_list, parent_feature_str_list, feature_rules):
-                        case Err() as err:
-                            return err
-                        case Ok(value):
-                            base = value
-                return resolve_extends_feature_list(self_feature_str_list, base, feature_rules)
-                        
-            # Merge all self linker override with common and parent
-            for linker_override_name, linker_override in self.linker_overrides.items():
-                result_override = LinkerSpecificOverrideNode(linker_override_name)
-                parent_linker_override = parent.linker_overrides.get(linker_override_name)
+            # Overrides propres à self : merge avec common + parent
+            for name, override in self.linker_overrides.items():
+                parent_override = parent.linker_overrides.get(name)
+                parent_source = parent_override or parent.common_linker  # sinon on retombe sur le common du parent
 
-                # Merge flags
-                # If the parent have a specific linker, merge with it else merge with common
-                parent_linker_flags = (parent_linker_override.flags if parent_linker_override else None) or parent.common_linker.flags
-                result_override.flags = merge_str_list_with_parent(linker_override.flags, self_common_linker_remove_applied.flags, parent_linker_flags)
-
-                # Merge features
-                parent_linker_features = (parent_linker_override.features if parent_linker_override else None) or parent.common_linker.features
-                linker_feature_rules = rules.feature_rule_list if (rules := linkers.get(linker_override_name)) else FeatureRuleNodeList()
-                match merge_feature_str_list_with_parent(linker_override.features, self_common_linker_remove_applied.features, parent_linker_features, linker_feature_rules):
-                    case Err() as err:
-                        return err
-                    case Ok(feature_list):
-                            result_override.features = feature_list
-
-                result.linker_overrides[linker_override_name] = result_override
-                
-            # Copy all parent linker override that are not in self
-            for linker_override_name, parent_linker_override in parent.linker_overrides.items():
-                if linker_override_name not in self.linker_overrides:
-                    result_override = LinkerSpecificOverrideNode(linker_override_name)
-                    result_override.flags.remove_modifiers = copy.deepcopy(parent_linker_override.flags.remove_modifiers)
-                    result_override.features.remove_modifiers = copy.deepcopy(parent_linker_override.features.remove_modifiers)
-    
-                    # Extends flags
-                    extended_common_flags = resolve_extends_str_list(self_common_linker_remove_applied.flags, parent_linker_override.flags)
-                    result_override.flags = resolve_extends_str_list(result_override.flags, extended_common_flags)
-                    
-                    
-                    # Extends features
-                    linker_feature_rules = rules.feature_rule_list if (rules := linkers.get(linker_override_name)) else FeatureRuleNodeList()
-                    match resolve_extends_feature_list(self_common_linker_remove_applied.features, parent_linker_override.features, linker_feature_rules):
-                        case Err() as err:
-                            return err
-                        case Ok(feature_list):
-                            match resolve_extends_feature_list(result_override.features, feature_list, linker_feature_rules):
-                                case Err() as err:
-                                    return err
-                                case Ok(feature_list):
-                                    result_override.features = feature_list
-                    result.linker_overrides[linker_override_name] = result_override
-        else:
-            for linker_override_name, linker_override in self.linker_overrides.items():
-                result_override = LinkerSpecificOverrideNode(linker_override_name)
-                # Remove flags specified in common if no value is specified in linker override
-                result_override.flags = resolve_extends_str_list(linker_override.flags, self_common_linker_remove_applied.flags)         
-                # Remove features specified in common if no value is specified in linker override
-                linker_feature_rules = rules.feature_rule_list if (rules := linkers.get(linker_override_name)) else FeatureRuleNodeList()
-                match resolve_extends_feature_list(linker_override.features, self_common_linker_remove_applied.features, linker_feature_rules):
+                result_override = LinkerSpecificOverrideNode(name)
+                result_override.flags = merge_str_list_with_parent(
+                    override.flags, common.flags, parent_source.flags or parent.common_linker.flags
+                )
+                match merge_feature_str_list_with_parent(
+                    override.features, common.features,
+                    parent_source.features or parent.common_linker.features,
+                    feature_rules_for(name),
+                ):
                     case Err() as err:
                         return err
                     case Ok(feature_list):
                         result_override.features = feature_list
-                result.linker_overrides[linker_override_name] = result_override
 
-        result.common_linker = self_common_linker_remove_applied
+                result.linker_overrides[name] = result_override
+
+            # Overrides du parent absents de self : self est « vide », on réutilise les mêmes helpers
+            for name, parent_override in parent.linker_overrides.items():
+                if name in self.linker_overrides:
+                    continue
+
+                result_override = LinkerSpecificOverrideNode(name)
+                result_override.flags = merge_str_list_with_parent(
+                    result_override.flags, common.flags, parent_override.flags
+                )
+                result_override.flags.remove_modifiers = copy.deepcopy(parent_override.flags.remove_modifiers)
+
+                match merge_feature_str_list_with_parent(
+                    result_override.features, common.features, parent_override.features, feature_rules_for(name)
+                ):
+                    case Err() as err:
+                        return err
+                    case Ok(feature_list):
+                        result_override.features = feature_list
+                        result_override.features.remove_modifiers = copy.deepcopy(parent_override.features.remove_modifiers)
+
+                result.linker_overrides[name] = result_override
+        else:
+            for name, override in self.linker_overrides.items():
+                result_override = LinkerSpecificOverrideNode(name)
+                # Retire les flags/features du common si l'override n'en spécifie pas
+                result_override.flags = resolve_extends_str_list(override.flags, common.flags)
+                match resolve_extends_feature_list(override.features, common.features, feature_rules_for(name)):
+                    case Err() as err:
+                        return err
+                    case Ok(feature_list):
+                        result_override.features = feature_list
+
+                result.linker_overrides[name] = result_override
+
+        # Résolution du common
+        match self.common_linker.resolve_extends(
+            parent.common_linker if parent else None, FeatureRuleNodeList()
+        ):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.common_linker = value
+
         return Ok(result)

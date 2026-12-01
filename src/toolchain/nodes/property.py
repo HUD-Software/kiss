@@ -51,7 +51,10 @@ class StrList:
         self.values : set[str] = set()
         self.override = False
         self.remove_modifiers = StrListModifierRemove(set())
-
+    
+    def __repr__(self) -> str:
+        return f"[{', '.join(sorted(self.values))}]"
+    
     def add_value(self, value: str):
         self.values.add(value)
 

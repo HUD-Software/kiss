@@ -127,6 +127,16 @@ class LinkersOverrideNode:
         self.common_linker = LinkerSpecificOverrideNode("")
         self.linker_overrides = dict[str, LinkerSpecificOverrideNode]()
     
+    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
+        # Return the specific override if it exists, otherwise return a copy of the common_linker with the name set
+        specific_override = self.linker_overrides.get(name)
+        if specific_override:
+            return specific_override
+        common = copy.deepcopy(self.common_linker)
+        common.name = name
+        return common
+
+    
     def resolve_extends(self, parent: LinkersOverrideNode | None,  linkers : dict[str, LinkerNode]) -> Result[LinkersOverrideNode, ValidationError]:
         result = LinkersOverrideNode()
 

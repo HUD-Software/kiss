@@ -9,8 +9,10 @@ Passed to every command via typer's context mechanism.
 import yaml
 from dataclasses import dataclass, field
 from pathlib import Path
-from toolchain.nodes.compiler_nodes import CompilerNode
-from toolchain.nodes.linker_nodes import LinkerNode
+from result import Err, Ok, Result
+from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode
+from toolchain.nodes.feature_node import ValidationError
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode
 from toolchain.nodes.profile_nodes import ProfileNode
 from toolchain.nodes.project_type_nodes import ProjectTypeNode
 from toolchain.nodes.target_nodes import TargetNode
@@ -48,31 +50,8 @@ class KissContext:
                 names.append(entry["name"])
         return names
 
-    def get_project(self, name: str | None) -> dict:
-        """
-        Resolve project by name (or auto-select if only one).
-        Returns the project dict with '_type' injected.
-        """
-        import typer
-        all_projects = self._all_projects()
-
-        if name:
-            matches = [p for p in all_projects if p["name"] == name]
-            if not matches:
-                typer.echo(f"error: project '{name}' not found. Available: {self.project_names()}", err=True)
-                raise typer.Exit(1)
-            return matches[0]
-
-        if len(all_projects) == 1:
-            return all_projects[0]
-
-        if not all_projects:
-            typer.echo("error: no projects defined in kiss.yaml", err=True)
-            raise typer.Exit(1)
-
-        names = ", ".join(p["name"] for p in all_projects)
-        typer.echo(f"error: multiple projects found, specify one: {names}", err=True)
-        raise typer.Exit(1)
+    def get_project_type(self, name: str | None) -> ProjectTypeNode | None:
+         return next((c for c in self.project_types.values() if c.name == name), None)
 
     def known_project_types(self) -> list[ProjectTypeNode]:
         return [t for t in self.project_types.values()]
@@ -148,12 +127,12 @@ class KissContext:
     
     # ── Private ───────────────────────────────────────────────────────────────
 
-    def _all_projects(self) -> list[ProjectTypeNode]:
-        projects = []
-        for ptype in self.known_project_types():
-            for entry in self.kiss_data.get(ptype.name, []):
-                projects.append({**entry, "_type": ptype})
-        return projects
+    # def _all_projects(self) -> list[ProjectTypeNode]:
+    #     projects = []
+    #     for ptype in self.known_project_types():
+    #         for entry in self.kiss_data.get(ptype.name, []):
+    #             projects.append({**entry, "_type": ptype})
+    #     return projects
 
 
 # ── Loader ────────────────────────────────────────────────────────────────────
@@ -226,3 +205,39 @@ def load_context(directory: str) -> KissContext:
         # profiles      = resolve_extends(profiles),
         # targets       = resolve_extends(targets),
     )
+
+def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError]:
+    # Find project type node
+    project_type_node = context.get_project_type(project_type)
+    if not project_type_node:
+        return Result.Err(ValidationError(f"Project type '{project_type}' not found."))
+    
+    # Find compiler node
+    compiler = context.get_compiler(compiler_name)
+    if not compiler:
+        return Result.Err(ValidationError(f"Compiler '{compiler_name}' not found."))
+
+    # Find linker node
+    linker = context.get_linker(linker_name)
+    if not linker:
+        return Result.Err(ValidationError(f"Linker '{linker_name}' not found."))
+
+    # We have everyhing
+    # We extends the compiler and the linker with the project type node linkers and compilers if any
+    # in other words we resolve the following extends: project_type ->(extends)-> compiler ->(extends)-> linker
+    
+    # Compiler 
+    project_type_compiler_specific_override = project_type_node.get_compiler_specific_override(compiler_name)
+    compiler_result = project_type_compiler_specific_override
+
+    # Linker
+    project_type_linker_specific_override = project_type_node.get_linker_specific_override(linker_name)
+    compiler_linker_specific_override = project_type_compiler_specific_override.get_linker_specific_override(linker_name)
+
+    match project_type_linker_specific_override.resolve_extends(compiler_linker_specific_override, linker.feature_rule_list):
+        case Err() as err:
+            return err
+        case Ok(value):
+            linker_result = value
+
+    return Ok((compiler_result, linker_result))

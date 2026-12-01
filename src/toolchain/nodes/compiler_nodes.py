@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 from result import Result, Ok, Err
 from toolchain.nodes.feature_node import FeatureArgsNode, FeatureNode, FeatureNodeList, FeatureRuleNodeList, FeatureStrList, InvalidExtends, ValidationError, resolve_extends_feature_list
-from toolchain.nodes.linker_nodes import LinkerNode, LinkersOverrideNode
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from toolchain.nodes.property import StrList, resolve_extends_str_list
 
 class CompilerNode:
@@ -89,6 +89,9 @@ class CompilerSpecificOverrideNode:
 
     def __hash__(self):
         return hash(self.name)
+
+    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
+        return self.linker_overrides.get_linker_specific_override(name)
     
     def resolve_extends(self, parent: CompilerSpecificOverrideNode | None, compiler_feature_rules: FeatureRuleNodeList, linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
         # Only compiler with same name can be extended, otherwise it's an error
@@ -136,6 +139,16 @@ class CompilersOverrideNode:
       self.common_compiler = CompilerSpecificOverrideNode("")
       self.compiler_overrides = dict[str, CompilerSpecificOverrideNode]()
 
+    def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
+        # Return the specific override if it exists, otherwise return a copy of the common_compiler with the name set
+        specific_override = self.compiler_overrides.get(name)
+        if specific_override:
+            return specific_override
+        common = copy.deepcopy(self.common_compiler)
+        common.name = name
+        return common
+
+    
     def resolve_extends(self, parent: CompilersOverrideNode | None,  compilers : dict[str, CompilerNode], linkers : dict[str, LinkerNode]) -> Result[CompilersOverrideNode, ValidationError]:
         result = CompilersOverrideNode()
         
@@ -234,7 +247,7 @@ class CompilersOverrideNode:
                         return err
                     case Ok(feature_list):
                         result_override.features = feature_list
-                        
+
                 # Merge defines avec le common, en ignorant le parent car il n'y en a pas
                 result_override.defines = resolve_extends_str_list(override.defines, common.defines)
 

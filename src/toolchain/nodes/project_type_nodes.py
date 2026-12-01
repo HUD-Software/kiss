@@ -1,9 +1,9 @@
 from __future__ import annotations
 import copy
 from result import Err, Ok, Result
-from toolchain.nodes.compiler_nodes import CompilerNode, CompilersOverrideNode
+from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
 from toolchain.nodes.feature_node import ValidationError
-from toolchain.nodes.linker_nodes import LinkerNode, LinkersOverrideNode
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from .property import Property, PropertyDict
 
 class ProjectTypeNode:
@@ -42,7 +42,13 @@ class ProjectTypeNode:
 
     def __hash__(self):
         return hash(self.name)
-   
+    
+    def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
+        return self.compiler_overrides.get_compiler_specific_override(name)
+    
+    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
+        return self.linker_overrides.get_linker_specific_override(name)
+
     def resolve_extends(self, parent: ProjectTypeNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypeNode, ValidationError]:
         result = ProjectTypeNode(self.name)
         result.is_abstract = self.is_abstract

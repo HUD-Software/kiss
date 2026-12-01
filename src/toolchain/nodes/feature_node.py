@@ -63,7 +63,10 @@ class FeatureArgsNode:
 class FeatureStrList:
     def __init__(self):
         self.str_list = StrList()
-    
+
+    def __repr__(self) -> str:
+        return f"[{', '.join(sorted(self.values))}]"
+
     def apply_remove(self):
         result = FeatureStrList()
         result.str_list = self.str_list.apply_remove()

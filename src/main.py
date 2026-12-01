@@ -9,6 +9,7 @@ from test_extends_feature_node_list import test_extends_feature_node_list
 from test_extends_feature_node import test_extends_feature_node
 from test_extends_feature_str_list import test_extends_feature_str_list
 from test_extends_linker_specific_override_node import test_extends_linker_specific_override_node
+from test_resolve import test_find_compiler_and_linker
 
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -24,6 +25,6 @@ if __name__ == "__main__":
     test_extends_linker_override_node()
     test_extends_compiler_feature_node()
     test_extends_compiler_feature_node_list()
-    
+    test_find_compiler_and_linker()
     app()
     

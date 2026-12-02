@@ -37,6 +37,10 @@ project-types:
     icon: 💾
     compilers:
       add-defines: [KISS_BIN]
+      gcc:
+        linkers:
+          ld:
+            enable-features: [MMMMM]
   - name: lib
     description: Static library
     icon: 📦

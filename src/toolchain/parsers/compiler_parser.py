@@ -10,7 +10,6 @@ def yaml_parse_compiler_specific_overrides(name: str, data: dict) -> CompilerSpe
     compiler = CompilerSpecificOverrideNode(name)
     for key, value in data.items():
         if isinstance(value, dict):
-            assert not compiler.linker_overrides
             compiler.linker_overrides = yaml_parse_linker_overrides(value)
         else:
             if try_parse_list_modifier("flags", compiler.flags, key, value):
@@ -44,9 +43,12 @@ def yaml_parse_compiler_overrides(data: dict) -> CompilersOverrideNode:
     node = CompilersOverrideNode()
     for key, value in data.items():
         if isinstance(value, dict):
+            if key == "linkers":
+                raise ValueError(f"'linkers' is not a valid key for compiler override ({key}:{value})"
+                                 + " (it should be inside a specific compiler override)")
             compiler = yaml_parse_compiler_specific_overrides(key, value)
             if compiler in node.compiler_overrides:
-                raise ValueError(f"'{key} compiler node already exists'");
+                raise ValueError(f"'{key} compiler node already exists'")
             node.compiler_overrides[compiler.name] = compiler
         else:
             if try_parse_list_modifier("flags", node.common_compiler.flags, key, value):

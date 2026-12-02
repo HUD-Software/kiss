@@ -231,15 +231,29 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_n
 
     # We have everyhing
     # We extends the compiler and the linker with the project type node linkers and compilers if any
-    # in other words we resolve the following extends: profile ->(extends)-> project_type ->(extends)-> compiler ->(extends)-> linker
-    
-    # Compiler 
-    project_type_compiler_specific_override = project_type_node.get_compiler_specific_override(compiler_name)
+    # in other words we resolve the following extends: 
+    # For compiler:
+    #    profile ->(extends)-> project_type
+    # For linker:
+    #    profile ->(extends)-> project_type ->(extends)-> linker in compiler specific override
 
-    compiler_result = project_type_compiler_specific_override
+    # Compiler 
+    profile_compiler_specific_override = profile_node.get_compiler_specific_override(compiler_name)
+    project_type_compiler_specific_override = project_type_node.get_compiler_specific_override(compiler_name)
+    match profile_compiler_specific_override.resolve_extends(project_type_compiler_specific_override, compiler.feature_rule_list, context.linkers):
+        case Err() as err:
+            return err
+        case Ok(value):
+            compiler_result = value
 
     # Linker
+    profile_linker_specific_override = profile_node.get_resolved_linker_specific_override(linker_name, compiler, linker)
     project_type_linker_specific_override = project_type_node.get_linker_specific_override(linker_name)
+    match profile_linker_specific_override.resolve_extends(project_type_linker_specific_override, linker.feature_rule_list):
+            case Err() as err:
+                return err
+            case Ok(value):
+                project_type_linker_specific_override = value
     compiler_linker_specific_override = project_type_compiler_specific_override.get_linker_specific_override(linker_name)
     match project_type_linker_specific_override.resolve_extends(compiler_linker_specific_override, linker.feature_rule_list):
         case Err() as err:

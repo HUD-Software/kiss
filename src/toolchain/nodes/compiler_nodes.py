@@ -72,7 +72,9 @@ class CompilerSpecificOverrideNode:
         defines: []
         features:
           - name: ASAN
-            linkers:
+            linkers: # LinkersOverrideNode
+              ld:
+                enable-features: []
       ...
     """
     def __init__(self, name : str):

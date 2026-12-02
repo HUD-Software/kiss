@@ -33,7 +33,7 @@ def yaml_parse_linker_overrides(data: dict) -> LinkersOverrideNode:
         if isinstance(value, dict):
             linker = yaml_parse_linker_specific_overrides(key, value)
             if linker in node.linker_overrides:
-                raise ValueError(f"'{key} linker override node alreayd exists'");
+                raise ValueError(f"'{key} linker override node alreayd exists'")
             node.linker_overrides[linker.name] = linker
         else:
             if try_parse_list_modifier("flags", node.common_linker.flags, key, value):

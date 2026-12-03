@@ -150,6 +150,9 @@ class CompilersOverrideNode:
         common.name = name
         return common
 
+    def get_linker_specific_override(self, compiler_name: str, linker_name: str) -> LinkerSpecificOverrideNode:
+        compiler_override = self.get_compiler_specific_override(compiler_name)
+        return compiler_override.get_linker_specific_override(linker_name)
     
     def resolve_extends(self, parent: CompilersOverrideNode | None,  compilers : dict[str, CompilerNode], linkers : dict[str, LinkerNode]) -> Result[CompilersOverrideNode, ValidationError]:
         result = CompilersOverrideNode()

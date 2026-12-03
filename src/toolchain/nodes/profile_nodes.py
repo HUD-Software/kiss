@@ -46,8 +46,11 @@ class ProfileNode:
     def __hash__(self):
         return hash(self.name)
 
-    def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
-        return self.compiler_overrides.get_compiler_specific_override(name)
+    def get_compiler_specific_override(self, compiler_name: str,  compiler_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
+        compiler_linker_override = compiler_override.get_linker_specific_override(linker_name)
+        linker_override = self.linker_overrides.get_linker_specific_override(linker_name)
+        return compiler_linker_override.resolve_extends(linker_override, linker_feature_rules)
         
     def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
         return self.linker_overrides.get_linker_specific_override(name)

@@ -2,7 +2,7 @@ from __future__ import annotations
 import copy
 from result import Err, Ok, Result
 from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
-from toolchain.nodes.feature_node import ValidationError
+from toolchain.nodes.feature_node import FeatureRuleNodeList, ValidationError
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from .property import Property, PropertyDict
 
@@ -42,12 +42,17 @@ class ProjectTypeNode:
 
     def __hash__(self):
         return hash(self.name)
-    
+
     def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
         return self.compiler_overrides.get_compiler_specific_override(name)
     
-    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
-        return self.linker_overrides.get_linker_specific_override(name)
+    def get_linker_specific_override(self, compiler_name: str, linker_name: str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+        # Return the specific override for the given compiler and linker, resolving any inheritance from the compiler to the linker
+        # The linker specific override in compiler specific override override the linker specific override in the project type
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
+        compiler_linker_override = compiler_override.get_linker_specific_override(linker_name)
+        linker_override = self.linker_overrides.get_linker_specific_override(linker_name)
+        return compiler_linker_override.resolve_extends(linker_override, linker_feature_rules)
 
     def resolve_extends(self, parent: ProjectTypeNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypeNode, ValidationError]:
         result = ProjectTypeNode(self.name)
@@ -108,13 +113,20 @@ class ProjectTypeSpecificOverrideNode:
     def __hash__(self):
         return hash(self.name)
 
-    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
-        return self.linker_overrides.get_linker_specific_override(name)
+    def get_linker_specific_override(self, compiler_name: str, linker_name:str, linker_feature_rules: FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+        """ We must get the linker specifics in the following priority order:
+                1- project-types.linkers
+                2- compilers.compiler_name.linkers if any
+            2 is a more specialized linkers specific and must extends the 1, so the result must be 2 that extends 1.
+        """
+        linker_specific_override = self.linker_overrides.get_linker_specific_override(linker_name)
+        compiler_linker_specific_override = self.compiler_overrides.get_linker_specific_override(compiler_name, linker_name)
+        return compiler_linker_specific_override.resolve_extends(linker_specific_override, linker_feature_rules)
 
     def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
         return self.compiler_overrides.get_compiler_specific_override(name)
 
-    def resolve_extends(self, parent: ProjectTypeSpecificOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypeSpecificOverrideNode, ValidationError]:
+    def resolve_extends(self, parent: ProjectTypeSpecificOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypeSpecificOverrideNode, ValidationError]:
         result = ProjectTypeSpecificOverrideNode(self.name)
 
         # Extends the linker overrides, using the parent if available
@@ -141,25 +153,36 @@ class ProjectTypesOverrideNode:
     project-types: # ProjectTypesOverrideNode
         dyn:
             compilers:
-            enable-features: []
-            defines: []
-            msvc-compiler:
                 enable-features: []
+                defines: []
+                msvc-compiler:
+                    enable-features: []
             linkers:
-            enable-features: []
+             enable-features: []
         lib:
             compilers:
-            enable-features: []
-            defines: []
-            msvc-compiler:
                 enable-features: []
+                defines: []
+                msvc-compiler:
+                    enable-features: []
             linkers:
-            enable-features: []
+                enable-features: []
     """
     def __init__(self):
        self.project_type_overrides = dict[str, ProjectTypeSpecificOverrideNode]()
 
-    def resolve_extends(self, parent: ProjectTypesOverrideNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypesOverrideNode, ValidationError]:
+    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules: FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode | None, ValidationError]:
+        specific_override = self.project_type_overrides.get(project_type_name)
+        if not specific_override:
+            return None
+        return specific_override.get_linker_specific_override(compiler_name, linker_name, linker_feature_rules)
+    # def get_compiler_specific_override(self, project_type_name: str, compiler_name: str) -> CompilerSpecificOverrideNode | None:
+    #     specific_override = self.project_type_overrides.get(project_type_name)
+    #     if not specific_override:
+    #         return None
+    #     return specific_override.get_compiler_specific_override(compiler_name)
+    
+    def resolve_extends(self, parent: ProjectTypesOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypesOverrideNode, ValidationError]:
         result = ProjectTypesOverrideNode()
         for name, override in self.project_type_overrides.items():
             parent_override = parent.project_type_overrides.get(name) if parent else None

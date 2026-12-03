@@ -1,6 +1,7 @@
-from toolchain.nodes.compiler_nodes import CompilerFeatureNode, CompilerFeatureNodeList
+from toolchain.nodes.compiler_nodes import CompilerFeatureNode, CompilerFeatureNodeList, CompilerSpecificOverrideNode, CompilersOverrideNode
 from toolchain.nodes.feature_node import FeatureArgsNode, FeatureNode, FeatureNodeList, FeatureRuleNode, FeatureRuleNodeIncompatible, FeatureRuleNodeList, FeatureRuleNodeOnlyOne, FeatureStrList
-from toolchain.nodes.linker_nodes import LinkerSpecificOverrideNode, LinkersOverrideNode
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
+from toolchain.nodes.project_type_nodes import ProjectTypeSpecificOverrideNode, ProjectTypesOverrideNode
 from toolchain.nodes.property import StrList
 
 
@@ -13,10 +14,20 @@ def create_str_list(override: bool, values: list[str], remove_modifiers: list[st
         str_list.add_modifier_remove(modifier)
     return str_list
 
-def create_specific_linker_override_node(name: str, flags: StrList, features: FeatureStrList) -> LinkerSpecificOverrideNode:
+def create_linker_node(name: str, features: FeatureNodeList | None, feature_rules: FeatureRuleNodeList | None):
+    linker_node = LinkerNode(name)
+    if features:
+        linker_node.feature_list = features
+    if feature_rules:
+        linker_node.feature_rule_list = feature_rules
+    return linker_node
+
+def create_specific_linker_override_node(name: str, flags: StrList | None, features: FeatureStrList | None) -> LinkerSpecificOverrideNode:
     linker_node = LinkerSpecificOverrideNode(name)
-    linker_node.flags = flags
-    linker_node.features = features
+    if flags:
+        linker_node.flags = flags
+    if features:
+        linker_node.features = features
     return linker_node
 
 def create_linker_override_node(common_flag: StrList | None, common_features: FeatureStrList | None, specificlinker: LinkerSpecificOverrideNode | None) -> LinkersOverrideNode:
@@ -28,6 +39,24 @@ def create_linker_override_node(common_flag: StrList | None, common_features: Fe
     if specificlinker:
         linker_node.linker_overrides[specificlinker.name] = specificlinker
     return linker_node
+
+def create_compiler_specific_override_node(name: str,  flags: StrList | None, features: FeatureStrList | None, defines : StrList | None, linker_specific: LinkersOverrideNode | None):
+    node = CompilerSpecificOverrideNode(name)
+    if flags:
+        node.flags = flags
+    if features:
+        node.features = features
+    if defines:
+        node.defines = defines
+    if linker_specific:
+        node.linker_overrides = linker_specific
+    return node
+
+def create_compiler_override_node(common_compiler_specific: CompilerSpecificOverrideNode,  compiler_specific : list[CompilerSpecificOverrideNode]):
+    node = CompilersOverrideNode()
+    node.common_compiler = common_compiler_specific
+    node.compiler_overrides = set(compiler_specific)
+    return node
 
 def create_feature_rule_node_list(feature_rule_list : list[FeatureRuleNode]):
     feature_node_rule_list = FeatureRuleNodeList()
@@ -93,6 +122,19 @@ def create_compiler_feature_node_list(features : list[CompilerFeatureNode]):
         feature_list.add_feature(feature)
     return feature_list
 
+def create_project_type_specific_override_node(name: str, linker_overrides : LinkersOverrideNode | None, compiler_overrides : CompilersOverrideNode | None):
+    node  = ProjectTypeSpecificOverrideNode(name)
+    if linker_overrides:
+        node.linker_overrides = linker_overrides
+    if compiler_overrides:
+        node.compiler_overrides = compiler_overrides
+    return node
+
+def create_project_type_override_node(project_overrides: list[ProjectTypeSpecificOverrideNode]) -> ProjectTypesOverrideNode:
+    node = ProjectTypesOverrideNode()
+    for project_override in project_overrides:
+        node.project_type_overrides[project_override.name] = project_override
+    return node
 
 def create_linker_override_node_L0(override_common = False, override_ld = False) -> LinkersOverrideNode :
     """  

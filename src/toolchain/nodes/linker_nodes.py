@@ -100,12 +100,6 @@ class LinkerSpecificOverrideNode:
                 result.features = feature_list
         return Ok(result)
     
-    # def apply_remove(self):
-    #     result = LinkerSpecificOverrideNode(self.name)
-    #     result.flags = self.flags.apply_remove()
-    #     result.features = self.features.apply_remove()
-    #     return result
-    
     
     
 class LinkersOverrideNode:

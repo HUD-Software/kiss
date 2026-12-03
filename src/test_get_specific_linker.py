@@ -168,21 +168,38 @@ def test_get_specific_linker_from_project_type_specific_node():
     # project-types:
     #   - bin:
     #     linkers:
-    #       add-flags: ["LC1"]
-    #       add-features : ["LCF1"]
-
-    common_flag = create_str_list(False, ["LC1", "LC2"], ["LC2"])
-    common_features = create_feature_str_list(False, ["LCF1", "LCF2"], ["LCF2"])
-    linker_override_node = create_linker_override_node(common_flag, common_features, None)
-    
-    project_type_node_bin = create_project_type_specific_override_node("bin",linker_override_node, None)
+    #       add-flags: ["C1"]
+    flag = create_str_list(False, ["C1"], [])
+    linker_override_node = create_linker_override_node(flag, None, None)
+    project_type_node_bin = create_project_type_specific_override_node("bin", linker_override_node, None)
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
+
     result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
     assert result
     assert result.name == "ld"
-    assert result.flags.values == set(["LC1"])
-    assert result.features.values == set(["LCF1"])
+    assert result.flags.values == set(["C1"])
+
+    # Test the following
+    #
+    # project-types:
+    #   - bin:
+    #     linkers:
+    #       add-flags: ["C1"]
+    #       ld:
+    #         add-flags: ["LD1"]
+    flag = create_str_list(False, ["LC1"], [])
+    linker_specific_override = create_specific_linker_override_node("ld", flag, None)
+    flag = create_str_list(False, ["C1"], [])
+    linker_override_node = create_linker_override_node(flag, None, linker_specific_override)
+    project_type_node_bin = create_project_type_specific_override_node("bin", linker_override_node, None)
+    project_type_node = create_project_type_override_node([project_type_node_bin])
+    project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
+    
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    assert result
+    assert result.name == "ld"
+    assert result.flags.values == set(["C1", "LC1"])
 
     assert False, "TO DO"
 

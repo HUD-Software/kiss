@@ -14,28 +14,53 @@ def test_get_specific_linker_from_linker_specific_node():
     If we have no linker specifics we must get the common linker configuration
     If we have a linker specifics we must get the linker configuration
     """
-    # Test without linker specific
-    common_flag = create_str_list(False, ["C1", "C2"], ["C2"])
-    common_features = create_feature_str_list(False, ["CF1", "CF2"], ["CF2"])
-    linker_override_node = create_linker_override_node(common_flag, common_features, None)
+    # Test the following
+    #
+    # linkers:
+    #   add-flags: ["C1"]
+    common_flag = create_str_list(False, ["C1"], [])
+    linker_override_node = create_linker_override_node(common_flag, None, None)
     linker_override_node = linker_override_node.resolve_extends(None,{}).unwrap()
     linker_specific_override_node = linker_override_node.get_linker_specific_override("ld")
 
     assert linker_specific_override_node is not None, "Linker specific override node should not be None"
     assert linker_specific_override_node.flags.values == set(["C1"])
-    assert linker_specific_override_node.features.values == set(["CF1"])
     
-    # Test with "ld" linker specific
-    ld_flags = create_str_list(False, ["LD1", "LD2"], ["LD2"])
-    ld_features = create_feature_str_list(False,  ["LDF1", "LDF2"], ["LDF2"])
-    ld_linker = create_specific_linker_override_node("ld", ld_flags, ld_features)
-    linker_override_node = create_linker_override_node(common_flag, common_features, ld_linker)
+    # Test the following
+    #
+    # linkers:
+    #   add-flags: ["C1"]
+    #   ld:
+    #     add-flags: ["LD1"]
+    ld_flags = create_str_list(False, ["LD1"], [])
+    ld_linker = create_specific_linker_override_node("ld", ld_flags, None)
+    linker_override_node = create_linker_override_node(common_flag, None, ld_linker)
 
     linker_override_node = linker_override_node.resolve_extends(None,{}).unwrap()
     linker_specific_override_node = linker_override_node.get_linker_specific_override("ld")
     assert linker_specific_override_node is not None, "Linker specific override node should not be None"
     assert linker_specific_override_node.flags.values == set(["C1", "LD1"])
-    assert linker_specific_override_node.features.values == set(["CF1", "LDF1"])
+
+    # Test the following
+    # With only one rules we ld feature replace commmon feature
+    #
+    # linkers:
+    #   add-features: ["LC1"]
+    #   ld:
+    #     add-features: ["LD1"]
+    features = create_feature_str_list(False, ["LD1"], [])
+    linker_specific_override = create_specific_linker_override_node("ld", None, features)
+    features = create_feature_str_list(False, ["LC1"], [])
+    linker_override_node = create_linker_override_node(None, features, linker_specific_override)
+    features = create_feature_str_list(False, ["C1"], [])
+    feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "LD1"])])
+    ld_linker = create_linker_node("ld", None, feature_rule_list)
+    linker_override_node = linker_override_node.resolve_extends(None, {ld_linker.name: ld_linker}).unwrap()
+    linker_specific = linker_override_node.get_linker_specific_override("ld")
+    assert linker_specific
+    assert linker_specific.name == "ld"
+    assert linker_specific.features.values == set(["LD1"])
+
 
 def test_get_specific_linker_from_compiler_specific_node():
     """

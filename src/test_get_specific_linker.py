@@ -151,12 +151,12 @@ def test_get_specific_linker_from_project_type_specific_node():
             add-defines: []
             enable-features: []
             compiler-name:
-            add-defines: []
-            enable-features: []
-            linkers:
+              add-defines: []
+              enable-features: []
+              linkers:
                 enable-features: []
                 linker-name:
-                enable-features: []
+                  enable-features: []
 
     We must get the linker specifics in the following priority order:
       1- project-types.linkers
@@ -188,11 +188,39 @@ def test_get_specific_linker_from_project_type_specific_node():
     #       add-flags: ["C1"]
     #       ld:
     #         add-flags: ["LD1"]
-    flag = create_str_list(False, ["LC1"], [])
+    flag = create_str_list(False, ["LD1"], [])
     linker_specific_override = create_specific_linker_override_node("ld", flag, None)
     flag = create_str_list(False, ["C1"], [])
     linker_override_node = create_linker_override_node(flag, None, linker_specific_override)
     project_type_node_bin = create_project_type_specific_override_node("bin", linker_override_node, None)
+    project_type_node = create_project_type_override_node([project_type_node_bin])
+    project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
+    
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    assert result
+    assert result.name == "ld"
+    assert result.flags.values == set(["C1", "LD1"])
+
+    # Test the following
+    # With only one rules we ld feature replace commmon feature
+    # project-types:
+    # - bin:
+    #   compilers:
+    #     add-flags: ["C1"]
+    #     - gcc:
+    #       linkers:
+    #         add-flags: ["LC1"]
+    #         ld:
+    #           add-flags: ["LD1"]
+    flag = create_str_list(False, ["LD1"], [])
+    linker_specific_override = create_specific_linker_override_node("ld", flag, None)
+    flag = create_str_list(False, ["LC1"], [])
+    linker_override_node = create_linker_override_node(flag, None, linker_specific_override)
+    flag = create_str_list(False, ["C1"], [])
+    common_compiler_specific = create_compiler_specific_override_node("",flag, None, None, None) 
+    gcc_compiler_specific = create_compiler_specific_override_node("gcc", None, None, None, linker_override_node) 
+    compiler_override_node = create_compiler_override_node(common_compiler_specific, [gcc_compiler_specific] )
+    project_type_node_bin = create_project_type_specific_override_node("bin", None, compiler_override_node)
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
     

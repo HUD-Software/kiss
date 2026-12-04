@@ -173,16 +173,17 @@ class ProjectTypesOverrideNode:
     def __init__(self):
        self.project_type_overrides = dict[str, ProjectTypeSpecificOverrideNode]()
 
-    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linkers: dict[str, LinkerNode]) -> Result[LinkerSpecificOverrideNode | None, ValidationError]:
+    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linkers: dict[str, LinkerNode]) -> Result[LinkerSpecificOverrideNode, ValidationError] | None:
         specific_override = self.project_type_overrides.get(project_type_name)
         if not specific_override:
             return None
         return specific_override.get_linker_specific_override(compiler_name, linker_name, linkers)
-    # def get_compiler_specific_override(self, project_type_name: str, compiler_name: str) -> CompilerSpecificOverrideNode | None:
-    #     specific_override = self.project_type_overrides.get(project_type_name)
-    #     if not specific_override:
-    #         return None
-    #     return specific_override.get_compiler_specific_override(compiler_name)
+        
+    def get_compiler_specific_override(self, project_type_name: str, compiler_name: str) -> CompilerSpecificOverrideNode | None:
+        specific_override = self.project_type_overrides.get(project_type_name)
+        if not specific_override:
+            return None
+        return specific_override.get_compiler_specific_override(compiler_name)
     
     def resolve_extends(self, parent: ProjectTypesOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypesOverrideNode, ValidationError]:
         result = ProjectTypesOverrideNode()

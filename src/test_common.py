@@ -52,7 +52,7 @@ def create_compiler_specific_override_node(name: str,  flags: StrList | None, fe
         node.linker_overrides = linker_specific
     return node
 
-def create_compiler_override_node(common_compiler_specific: CompilerSpecificOverrideNode,  compiler_specific : list[CompilerSpecificOverrideNode]):
+def create_compiler_override_node(common_compiler_specific: CompilerSpecificOverrideNode,  compiler_specific: list[CompilerSpecificOverrideNode]):
     node = CompilersOverrideNode()
     node.common_compiler = common_compiler_specific
     for specific in compiler_specific:

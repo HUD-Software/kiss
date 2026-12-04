@@ -94,7 +94,7 @@ class CompilerSpecificOverrideNode:
 
     def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
         return self.linker_overrides.get_linker_specific_override(name)
-    
+
     def resolve_extends(self, parent: CompilerSpecificOverrideNode | None, compiler_feature_rules: FeatureRuleNodeList, linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
         # Only compiler with same name can be extended, otherwise it's an error
         if parent:
@@ -213,7 +213,7 @@ class CompilersOverrideNode:
                 result_override.defines = merge_str_list_with_parent(override.defines, common.defines, parent_source.defines or parent.common_compiler.defines)
 
                 # Merge linker overrides
-                match override.linker_overrides.resolve_extends(parent_override.linker_overrides, linkers):
+                match override.linker_overrides.resolve_extends(parent_override.linker_overrides if parent_override else None, linkers):
                     case Err() as err:
                         return err
                     case Ok(value):

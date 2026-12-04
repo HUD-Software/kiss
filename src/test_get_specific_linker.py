@@ -77,8 +77,6 @@ def test_get_specific_linker_from_compiler_specific_node():
     """
     # Test the following
     #
-    # compilers:
-    #   add-flags: ["C1"]
     #   - gcc:
     #     linkers:
     #       add-flags: ["LC1"]
@@ -94,9 +92,8 @@ def test_get_specific_linker_from_compiler_specific_node():
 
     # Test the following
     #
-    # compilers:
-    #   add-flags: ["C1"]
     #   - gcc:
+    #     add-flags: ["C1"]
     #     linkers:
     #       add-flags: ["LC1"]
     #       ld:
@@ -116,9 +113,8 @@ def test_get_specific_linker_from_compiler_specific_node():
     # Test the following
     # With only one rules we ld feature replace commmon feature
     #
-    # compilers:
-    #   add-features: ["C1"]
     #   - gcc:
+    #     add-features: ["C1"]
     #     linkers:
     #       add-features: ["LC1"]
     #       ld:
@@ -364,6 +360,18 @@ def test_get_specific_linker_from_project_type_specific_node():
     assert result
     assert result.name == "ld"
     assert result.features.values == set(["CLC1", "LC1", "CLD1"])
+
+    # linker ld with only one rule
+    feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LLD1", "CLC1"])])
+    ld_linker = create_linker_node("ld", None, feature_rule_list)
+    all_linkers = {ld_linker.name: ld_linker}
+
+    project_type_node_ext = project_type_node.resolve_extends(None, all_linkers, {}).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", all_linkers).unwrap()
+
+    assert result
+    assert result.name == "ld"
+    assert result.features.values == set(["LC1", "CLC1", "CLD1"])
 
 def test_get_specific_linker():
     test_get_specific_linker_from_linker_specific_node()

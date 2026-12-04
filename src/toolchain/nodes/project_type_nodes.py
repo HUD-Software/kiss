@@ -113,7 +113,7 @@ class ProjectTypeSpecificOverrideNode:
     def __hash__(self):
         return hash(self.name)
 
-    def get_linker_specific_override(self, compiler_name: str, linker_name:str, linker_feature_rules: FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+    def get_linker_specific_override(self, compiler_name: str, linker_name:str, linkers: dict[str, LinkerNode]) -> Result[LinkerSpecificOverrideNode, ValidationError]:
         """ We must get the linker specifics in the following priority order:
                 1- project-types.linkers
                 2- compilers.compiler_name.linkers if any
@@ -121,6 +121,8 @@ class ProjectTypeSpecificOverrideNode:
         """
         linker_specific_override = self.linker_overrides.get_linker_specific_override(linker_name)
         compiler_linker_specific_override = self.compiler_overrides.get_linker_specific_override(compiler_name, linker_name)
+        linker = linkers.get(linker_name)
+        linker_feature_rules = linker.feature_rule_list if linker else FeatureRuleNodeList()
         return compiler_linker_specific_override.resolve_extends(linker_specific_override, linker_feature_rules)
 
     def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
@@ -171,11 +173,11 @@ class ProjectTypesOverrideNode:
     def __init__(self):
        self.project_type_overrides = dict[str, ProjectTypeSpecificOverrideNode]()
 
-    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules: FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode | None, ValidationError]:
+    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linkers: dict[str, LinkerNode]) -> Result[LinkerSpecificOverrideNode | None, ValidationError]:
         specific_override = self.project_type_overrides.get(project_type_name)
         if not specific_override:
             return None
-        return specific_override.get_linker_specific_override(compiler_name, linker_name, linker_feature_rules)
+        return specific_override.get_linker_specific_override(compiler_name, linker_name, linkers)
     # def get_compiler_specific_override(self, project_type_name: str, compiler_name: str) -> CompilerSpecificOverrideNode | None:
     #     specific_override = self.project_type_overrides.get(project_type_name)
     #     if not specific_override:

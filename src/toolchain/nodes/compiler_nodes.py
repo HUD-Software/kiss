@@ -211,6 +211,14 @@ class CompilersOverrideNode:
                         result_override.features = feature_list
                 # Merge defines
                 result_override.defines = merge_str_list_with_parent(override.defines, common.defines, parent_source.defines or parent.common_compiler.defines)
+
+                # Merge linker overrides
+                match override.linker_overrides.resolve_extends(parent_override.linker_overrides, linkers):
+                    case Err() as err:
+                        return err
+                    case Ok(value):
+                        result_override.linker_overrides = value
+                
                 result.compiler_overrides[name] = result_override
 
             # Overrides du parent absents de self
@@ -220,6 +228,7 @@ class CompilersOverrideNode:
                     continue
                     
                 result_override = CompilerSpecificOverrideNode(name)
+                
                 # Merge flags, on garde les flags supprimés du parent
                 result_override.flags = merge_str_list_with_parent(result_override.flags, common.flags, parent_override.flags)
                 result_override.flags.remove_modifiers = copy.deepcopy(parent_override.flags.remove_modifiers)
@@ -238,6 +247,13 @@ class CompilersOverrideNode:
                 result_override.defines = merge_str_list_with_parent(result_override.defines, common.defines, parent_override.defines)
                 result_override.defines.remove_modifiers = copy.deepcopy(parent_override.defines.remove_modifiers)
 
+                # Merge linker overrides
+                match result_override.linker_overrides.resolve_extends(parent_override.linker_overrides, linkers):
+                    case Err() as err:
+                        return err
+                    case Ok(value):
+                        result_override.linker_overrides = value
+
                 result.compiler_overrides[name] = result_override
         else:
             for name, override in self.compiler_overrides.items():
@@ -255,6 +271,13 @@ class CompilersOverrideNode:
 
                 # Merge defines avec le common, en ignorant le parent car il n'y en a pas
                 result_override.defines = resolve_extends_str_list(override.defines, common.defines)
+
+                # Merge linker overrides
+                match override.linker_overrides.resolve_extends(None, linkers):
+                    case Err() as err:
+                        return err
+                    case Ok(value):
+                        result_override.linker_overrides = value
 
                 result.compiler_overrides[name] = result_override
 

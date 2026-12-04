@@ -55,7 +55,8 @@ def create_compiler_specific_override_node(name: str,  flags: StrList | None, fe
 def create_compiler_override_node(common_compiler_specific: CompilerSpecificOverrideNode,  compiler_specific : list[CompilerSpecificOverrideNode]):
     node = CompilersOverrideNode()
     node.common_compiler = common_compiler_specific
-    node.compiler_overrides = set(compiler_specific)
+    for specific in compiler_specific:
+        node.compiler_overrides[specific.name] = specific
     return node
 
 def create_feature_rule_node_list(feature_rule_list : list[FeatureRuleNode]):

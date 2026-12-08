@@ -1,4 +1,4 @@
-from toolchain.nodes.compiler_nodes import CompilerFeatureNode, CompilerFeatureNodeList, CompilerSpecificOverrideNode, CompilersOverrideNode
+from toolchain.nodes.compiler_nodes import CompilerFeatureNode, CompilerFeatureNodeList, CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
 from toolchain.nodes.feature_node import FeatureArgsNode, FeatureNode, FeatureNodeList, FeatureRuleNode, FeatureRuleNodeIncompatible, FeatureRuleNodeList, FeatureRuleNodeOnlyOne, FeatureStrList
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from toolchain.nodes.project_type_nodes import ProjectTypeSpecificOverrideNode, ProjectTypesOverrideNode
@@ -21,6 +21,14 @@ def create_linker_node(name: str, features: FeatureNodeList | None, feature_rule
     if feature_rules:
         linker_node.feature_rule_list = feature_rules
     return linker_node
+
+def create_compiler_node(name: str, features: CompilerFeatureNodeList | None, feature_rules: FeatureRuleNodeList | None):
+    compiler_node = CompilerNode(name)
+    if features:
+        compiler_node.feature_list = features
+    if feature_rules:
+        compiler_node.feature_rule_list = feature_rules
+    return compiler_node
 
 def create_specific_linker_override_node(name: str, flags: StrList | None, features: FeatureStrList | None) -> LinkerSpecificOverrideNode:
     linker_node = LinkerSpecificOverrideNode(name)
@@ -64,6 +72,7 @@ def create_feature_rule_node_list(feature_rule_list : list[FeatureRuleNode]):
     for feature_rule in feature_rule_list:
         feature_node_rule_list.add_feature_rule(feature_rule)
     return feature_node_rule_list
+
 
 def create_feature_node(name: str, description = "", flags = StrList(), features = FeatureStrList(), args = FeatureArgsNode()):
     feature = FeatureNode(name)

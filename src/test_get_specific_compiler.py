@@ -225,6 +225,9 @@ def test_get_specific_compiler_from_project_type_specific_node():
     assert result.name == "gcc"
     assert result.features.values == set(["GCC1"])
 
+def test_get_specific_compiler_from_profile_specific_node():
+    assert False, "TODO"
 
 def test_get_specific_compiler():
     test_get_specific_compiler_from_project_type_specific_node()
+    test_get_specific_compiler_from_profile_specific_node()

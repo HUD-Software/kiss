@@ -177,10 +177,10 @@ class ProjectTypesOverrideNode:
             return ProjectTypeSpecificOverrideNode(project_type_name).get_linker_specific_override(compiler_name, linker_name, linker_feature_rules)
         return specific_override.get_linker_specific_override(compiler_name, linker_name, linker_feature_rules)
         
-    def get_compiler_specific_override(self, project_type_name: str, compiler_name: str) -> CompilerSpecificOverrideNode | None:
+    def get_compiler_specific_override(self, project_type_name: str, compiler_name: str) -> CompilerSpecificOverrideNode:
         specific_override = self.project_type_overrides.get(project_type_name)
         if not specific_override:
-            return None
+            return ProjectTypeSpecificOverrideNode(project_type_name).get_compiler_specific_override(compiler_name)
         return specific_override.get_compiler_specific_override(compiler_name)
     
     def resolve_extends(self, parent: ProjectTypesOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProjectTypesOverrideNode, ValidationError]:

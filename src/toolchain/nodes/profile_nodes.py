@@ -65,15 +65,17 @@ class ProfileNode:
 
         return project_type_linker.resolve_extends(compiler_linker_override_ext, linker_feature_rules)
         
-        
-           
+    def get_compiler_specific_override(self, project_type: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
+        project_type_compiler = self.project_type_overrides.get_compiler_specific_override(project_type, compiler_name)
+        match project_type_compiler:
+            case Err() as err:
+                return err
+            case Ok(value):
+                project_type_compiler = value
+        return project_type_compiler.resolve_extends(compiler_override, compiler_feature_rules, linkers)
 
-    def get_resolved_linker_specific_override(self, name: str, compiler: CompilerNode, linker: LinkerNode) -> Result[LinkerSpecificOverrideNode, ValidationError]:
-        get_linker_override = self.get_linker_specific_override(name)
-        get_compiler_linker_override = self.get_compiler_specific_override(compiler.name).get_linker_specific_override(linker.name)
-        return get_compiler_linker_override.resolve_extends(get_linker_override, linker.feature_rule_list)
-
-    def resolve_extends(self, parent: ProfileNode, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProfileNode, ValidationError]:
+    def resolve_extends(self, parent: ProfileNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProfileNode, ValidationError]:
         result = ProfileNode(self.name)
         result.is_abstract = self.is_abstract
         result.icon = self.icon

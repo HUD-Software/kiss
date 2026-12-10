@@ -40,7 +40,10 @@ class InvalidExtends:
     def __str__(self) -> str:
         return (f"Extends '{self.child_name}' with '{self.parent_name}'")
 
-type ValidationError = OnlyOneViolation | IncompatibleViolation | InvalidExtends
+
+
+
+type ValidationError = OnlyOneViolation | IncompatibleViolation | InvalidExtends | NotFound
 
 
 class FeatureArgsNode:

@@ -1,22 +1,21 @@
 from __future__ import annotations
-import copy
 
+from result import Err, Ok, Result
 from toolchain.nodes.compiler_nodes import CompilerNode, CompilersOverrideNode
-from toolchain.nodes.linker_nodes import LinkersOverrideNode
+from toolchain.nodes.feature_node import FeatureRuleNodeList, ValidationError
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from toolchain.nodes.profile_nodes import ProfilesOverrideNode
 from toolchain.nodes.project_type_nodes import ProjectTypesOverrideNode
-from .property import Property, PropertyBool, PropertyDict, PropertyStr, PropertyStrList
-from typing import TypeVar, Type
-T = TypeVar("T", bound=Property)
+from .property import StrList
 
-class TargetNode(Property):
+class TargetNode:
     """Represents a build target definition in targets.yaml.
 
     A target describes a fully-qualified compilation platform using a triple-like
     convention (e.g. 'x86_64-pc-windows-msvc'), combining architecture, vendor,
     OS and ABI. It is the most specific layer in the resolution pipeline:
 
-        linker → compiler → target → project-type → profile
+        linker → compiler → project-type → profile → target
 
     As such, it can specialize compiler and linker configuration at every level,
     making it the only layer capable of expressing intersections like
@@ -27,7 +26,6 @@ class TargetNode(Property):
     - vendor: platform vendor (pc, unknown)
     - os: operating system (windows, linux, macos, none)
     - abi: binary interface (msvc, gnu, musl, none)
-    - pointer-width: 32 or 64 bits
     - endianness: little or big
     - supported-compilers: list of compiler names compatible with this target
     - default-compiler: compiler selected when multiple supported compilers are available
@@ -43,71 +41,106 @@ class TargetNode(Property):
                 (e.g. profiles.release.project-types.dyn.compilers.clangcl:)
     """
     def __init__(self, name : str):
-        super().__init__(name)
-        self._properties = PropertyDict()
-        self.compilers : CompilersOverrideNode = None
-        self.linkers : LinkersOverrideNode = None
-        self.project_types : ProjectTypesOverrideNode = None
-        self.profiles : ProfilesOverrideNode = None
+        self.name = name
+        self.is_abstract = False
+        self.arch = ""
+        self.vendor = ""
+        self.os = ""
+        self.abi = ""
+        self.pointer_width = None
+        self.endianness = ""
+        self.supported_compilers = StrList()
+        self.default_compiler = ""
+        self.icon = None
+        self.description = ""
+        self.extends = None
+        self.compiler_overrides = CompilersOverrideNode()
+        self.linker_overrides = LinkersOverrideNode()
+        self.project_type_overrides = ProjectTypesOverrideNode()
+        self.profile_overrides = ProfilesOverrideNode()
 
-    @property
-    def properties(self) -> PropertyDict:
-        return self._properties
-    
-    @property
-    def default_compiler_name(self) -> str | None:
-        return self.get_property_as("default-compiler", PropertyStr) or self.supported_compiler_names[0]
+    def __eq__(self, other):
+        if not isinstance(other, TargetNode):
+            return NotImplemented
+        return self.name == other.name
 
-    @property
-    def is_abstract(self) -> bool :
-        prop = self.get_property_as("is_abstract", PropertyBool)
-        return prop.value if prop else False
-    
-    @property
-    def supported_compiler_names(self) -> list[str]:
-        prop = self.get_property_as("supported-compilers", PropertyStrList)
-        return prop.values if prop else []
-    
-    def get_property(self, name: str) -> Property | None:
-        return self.properties.get_property(name)
-    
-    def get_property_as(self, name: str, prop_type: Type[T]) -> T | None:
-        return self.properties.get_property_as(name, prop_type)
-    
-    def add_property(self, property):
-        self.properties.add_property(property)
+    def __hash__(self):
+        return hash(self.name)
 
-    def merge_with(self, parent: TargetNode):
-        if not parent:
-            return copy.deepcopy(self)
-        """Merge list without applying modifier or dispatching top to bottom hierarchy """
-        assert type(parent) is type(self), "Type mismatch"
-        merged = TargetNode(self.name)
-        merged._properties = self.properties.merge_with(parent.properties)
-        merged.compilers = self.compilers.merge_with(parent.compilers) if self.compilers else None
-        merged.linkers = self.linkers.merge_with(parent.linkers) if self.linkers else None
-        merged.project_types = self.project_types.merge_with(parent.project_types) if self.project_types else None
-        merged.profiles = self.profiles.merge_with(parent.profiles) if self.profiles else None
-        return merged
-    
-    def apply_modifiers(self) -> TargetNode:
-        """Apply list modifier"""
-        applied  = TargetNode(self.name)
-        applied._properties = self.properties.apply_modifiers()
-        applied.compilers = self.compilers.apply_modifiers() if self.compilers else None
-        applied.linkers = self.linkers.apply_modifiers() if self.linkers else None
-        applied.project_types = self.project_types.apply_modifiers() if self.project_types else None
-        applied.profiles = self.profiles.apply_modifiers() if self.profiles else None
-        return applied
+    def get_linker_specific_override(self, profile_name: str, project_type: str, compiler_name: str, linker_name: str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
+        compiler_linker_override = compiler_override.get_linker_specific_override(linker_name)
+        linker_override = self.linker_overrides.get_linker_specific_override(linker_name)
+        match compiler_linker_override.resolve_extends(linker_override, linker_feature_rules):
+            case Err() as err:
+                return err
+            case Ok(value):
+                compiler_linker_override_ext = value
+
+        match self.project_type_overrides.get_linker_specific_override(project_type, compiler_name, linker_name, linker_feature_rules):
+            case Err() as err:
+                return err
+            case Ok(value):
+                project_type_linker = value
+
+        match project_type_linker.resolve_extends(compiler_linker_override_ext, linker_feature_rules):
+            case Err() as err:
+                return err
+            case Ok(value):
+                project_type_linker_ext = value
         
-    def dispatch(self) -> TargetNode:
-        """ 
-        Dispatch properties from top to bottom hierarchy
-        """
-        dispatched = TargetNode(self.name)
-        dispatched._properties = copy.deepcopy(self.properties)
-        dispatched.compilers = self.compilers.dispatch(dispatched._properties) if self.compilers else None
-        dispatched.linkers = self.linkers.dispatch(dispatched._properties) if self.linkers else None
-        dispatched.project_types = self.project_types.dispatch(dispatched._properties) if self.project_types else None
-        dispatched.profiles = self.profiles.dispatch(dispatched._properties) if self.profiles else None
-        return dispatched
+        match self.profile_overrides.get_linker_specific_override(profile_name, project_type, compiler_name, linker_name, linker_feature_rules):
+            case Err() as err:
+                return err
+            case Ok(value):
+                return value.resolve_extends(project_type_linker_ext, linker_feature_rules)
+
+            
+    def resolve_extends(self, parent: TargetNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[TargetNode, ValidationError]:
+        result = TargetNode(self.name)
+        result.arch = ""
+        result.vendor = ""
+        result.os = ""
+        result.abi = ""
+        result.pointer_width = None
+        result.endianness = ""
+        result.supported_compilers = StrList()
+        result.default_compiler = ""
+        result.icon = None
+        result.description = ""
+        result.extends = None
+
+        # Extends the linker overrides, using the parent if available
+        parent_linker_overrides = parent.linker_overrides if parent else None
+        match self.linker_overrides.resolve_extends(parent_linker_overrides, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.linker_overrides = value
+
+        # Extends the compiler overrides, using the parent if available
+        parent_compiler_overrides = parent.compiler_overrides if parent else None
+        match self.compiler_overrides.resolve_extends(parent_compiler_overrides, compilers, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.compiler_overrides = value
+                
+        # Extends the project type overrides, using the parent if available
+        parent_project_type_overrides = parent.project_type_overrides if parent else None
+        match self.project_type_overrides.resolve_extends(parent_project_type_overrides, linkers, compilers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.project_type_overrides = value
+
+        # Extends the profile overrides, using the parent if available
+        parent_profile_overrides = parent.profile_overrides if parent else None
+        match self.profile_overrides.resolve_extends(parent_profile_overrides, linkers, compilers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                result.profile_overrides = value
+
+        return Ok(result)
+    

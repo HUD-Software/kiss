@@ -141,10 +141,6 @@ def yaml_parse_compiler(data: dict) -> CompilerNode:
                 if not isinstance(value, str):
                     raise ValueError(f"'extends' must be a string value -> {value} in ({name})")
                 node.extends = value
-            # case "supported-linkers":
-            #     if not isinstance(value, list) or any(not isinstance(sl, str) for sl in value):
-            #         raise ValueError(f"'supported-linkers' must be a list of string -> {value} in ({name})")
-            #     node.supported_linkers = value
             case "default-linker":
                 if not isinstance(value, str):
                     raise ValueError(f"'default-linker' must be a string value -> {value} in ({name})")

@@ -54,14 +54,18 @@ class KissContext:
     def get_project_type(self, name: str | None) -> ProjectTypeNode | None:
          return next((c for c in self.project_types.values() if c.name == name), None)
 
-    def known_project_types(self) -> list[ProjectTypeNode]:
-        return [t for t in self.project_types.values()]
+    def known_project_types(self, ignore_abstract: bool = False) -> list[ProjectTypeNode]:
+        return [p for p in self.project_types.values() if not (p.is_abstract and ignore_abstract)]
 
     # ── Targets ───────────────────────────────────────────────────────
 
 
     def target_names(self) -> list[str]:
-        return [t.name for t in self.targets]
+        names = []
+        for ptype in self.known_targets():
+            for entry in self.kiss_data.get(ptype.name, []):
+                names.append(entry["name"])
+        return names
     
     def known_targets(self, ignore_abstract: bool = False) -> list[TargetNode]:
         return [t for t in self.targets.values() if not (t.is_abstract and ignore_abstract)]
@@ -95,10 +99,11 @@ class KissContext:
         return [ c for c in self.compilers.values() if not (c.is_abstract and ignore_abstract)]
     
     def default_compiler(self, target_name: str) -> CompilerNode | None:
-        target = next((t for t in self.targets.values() if t.name == target_name), None)
-        if not target:
+        default_compiler = self.default_compiler(target_name)
+        if not default_compiler:
             return None
-        return target.default_compiler_name
+        compiler = next((c for c in self.compilers.values() if c.name == default_compiler), None)
+        return compiler
 
     def get_compiler(self, name: str) -> CompilerNode | None:
         return next((c for c in self.compilers.values() if c.name == name), None)
@@ -118,7 +123,7 @@ class KissContext:
        compiler = next((c for c in self.compilers.values() if c.name == default_compiler), None)
        if not compiler:
            return None
-       default_linker_name = compiler.default_linker_name
+       default_linker_name = compiler.default_linker
        if not default_linker_name:
            return None
        return next((l for l in self.linkers.values() if l.name ==  default_linker_name), None)
@@ -208,26 +213,33 @@ def load_context(directory: str) -> KissContext:
         # targets       = resolve_extends(targets),
     )
 
-def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type: str, profile: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError]:
+@dataclass(frozen=True, slots=True)
+class NotFound:
+    name: str
+
+    def __str__(self) -> str:
+        return (f"{self.name} not found.")
+
+def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type: str, profile: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError | NotFound]:
     # find profile node
     profile_node = context.get_profile(profile)
     if not profile_node:
-        return Result.Err(ValidationError(f"Profile '{profile}' not found."))
+        return Err(NotFound(f"Profile '{profile}'"))
     
     # Find project type node
     project_type_node = context.get_project_type(project_type)
     if not project_type_node:
-        return Result.Err(ValidationError(f"Project type '{project_type}' not found."))
+        return Err(NotFound(f"Project type '{project_type}'"))
     
     # Find compiler node
     compiler = context.get_compiler(compiler_name)
     if not compiler:
-        return Result.Err(ValidationError(f"Compiler '{compiler_name}' not found."))
+        return Err(NotFound(f"Compiler '{compiler_name}'"))
 
     # Find linker node
     linker = context.get_linker(linker_name)
     if not linker:
-        return Result.Err(ValidationError(f"Linker '{linker_name}' not found."))
+        return Err(NotFound(f"Linker '{linker_name}'"))
 
     # We have everyhing
     # We extends the compiler and the linker with the project type node linkers and compilers if any

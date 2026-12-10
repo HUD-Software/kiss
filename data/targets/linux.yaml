@@ -5,7 +5,6 @@
 #   vendor: pc, unknown
 #   os: windows, linux, macos, none
 #   abi: msvc, gnu, musl, none
-#   pointer-width: 32, 64
 #   endianness: little, big
 #   supported-compilers:[] List of supported compilers, also support compiler that extends supported compilers
 #   default-compiler: Default compiler to use if multiple supported compilers are available, default-linker is defind in msvc-compiler
@@ -82,7 +81,6 @@ targets:
     vendor: unknown
     os: linux
     abi: gnu
-    pointer-width: 64
     endianness: little
     supported-compilers: [clang, gcc]
     default-compiler: clang
@@ -95,7 +93,6 @@ targets:
     vendor: unknown
     os: linux
     abi: gnu
-    pointer-width: 32
     endianness: little
     supported-compilers: [clang, gcc]
     default-compiler: clang

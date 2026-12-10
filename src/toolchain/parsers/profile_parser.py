@@ -74,7 +74,7 @@ def yaml_parse_profile(data: dict) -> ProfileNode:
     return node
 
 
-def load_profiles(path: str) -> list[ProfileNode]:
+def load_profiles(path: str) -> dict[str, ProfileNode]:
     with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 

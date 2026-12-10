@@ -1,6 +1,6 @@
 
 
-from test_common import create_compiler_override_node, create_compiler_specific_override_node, create_feature_rule_node_list, create_feature_str_list, create_linker_node, create_linker_override_node, create_only_one_rule, create_profile_node, create_project_type_override_node, create_project_type_specific_override_node, create_specific_linker_override_node, create_str_list
+from test_common import create_compiler_override_node, create_compiler_specific_override_node, create_feature_rule_node_list, create_feature_str_list, create_linker_node, create_linker_override_node, create_only_one_rule, create_profile_node, create_project_type_override_node, create_project_type_specific_override_node, create_specific_linker_override_node, create_str_list, create_target_node
 from toolchain.nodes.feature_node import FeatureRuleNodeList
 
 def test_get_specific_linker_from_linker_specific_node():
@@ -882,9 +882,297 @@ def test_get_specific_linker_from_profile_specific_node():
     assert result
     assert result.name == "ld"
     assert result.features.values == set(["BCLD1", "BCLC1", "BLLD1", "BLC1", "CLC1", "CLD1", "LLD1"])
-    
+
+def test_get_specific_linker_from_target_specific_node():
+  """
+  targets:
+  - name: x86_64-unknown-linux-gnu
+    icon : 🐧 🍎 🟪 🧩 💻
+    arch:  x86_64, i686, aarch64, arm
+    vendor: pc, unknown
+    os: windows, linux, macos, none
+    abi: msvc, gnu, musl, none
+    endianness: little, big
+    supported-compilers:[] List of supported compilers, also support compiler that extends supported compilers
+    default-compiler: Default compiler to use if multiple supported compilers are available, default-linker is defind in msvc-compiler
+    linkers:
+      enable-features: []
+      linker-name:
+        enable-features: []
+    compilers:
+      add-defines: []
+      enable-features: []
+      compiler-name:
+        add-defines: []
+        enable-features: []
+        linkers:
+          enable-features: []
+          linker-name:
+            enable-features: []
+    project-types:
+      project-type-name:
+        linkers:
+          enable-features: []
+          linker-name:
+            enable-features: []
+        compilers:
+          add-defines: []
+          enable-features: []
+          compiler-name:
+            add-defines: []
+            enable-features: []
+            linkers:
+              enable-features: []
+              linker-name:
+                enable-features: []
+    profiles:
+      profile-name:
+        name:
+        description:
+        icon:
+        linkers:
+          enable-features: []
+          linker-name:
+            enable-features: []
+        compilers:
+          add-defines: []
+          enable-features: []
+          compiler-name:
+            add-defines: []
+            enable-features: []
+            linkers:
+              enable-features: []
+              linker-name:
+                enable-features: []
+        project-types:
+          project-type-name:
+            linkers:
+              enable-features: []
+              linker-name:
+                enable-features: []
+            compilers:
+              add-defines: []
+              enable-features: []
+              compiler-name:
+                add-defines: []
+                enable-features: []
+                linkers:
+                  enable-features: []
+                  linker-name:
+                    enable-features: []
+  """
+  # Test the following 
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  target_node = create_target_node("x86_64-unknown-linux-gnu", None, None, None, None)
+  target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+
+  assert result
+  assert result.name == "ld"
+  assert result.flags.values == set([])
+  assert result.features.values == set([])
+
+  # Test the following 
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  #     linkers:
+  #       add-flags: ["LC1"]
+  #       ld:
+  #         add-flags: ["LLD1"]
+  flags = create_str_list(False, ["LLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", flags, None)
+  flags = create_str_list(False, ["LC1"], [])
+  linkers_node = create_linker_override_node(flags, None, ld_node)
+  target_node = create_target_node("x86_64-unknown-linux-gnu", None, linkers_node, None, None)
+  target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+
+  assert result
+  assert result.name == "ld"
+  assert result.flags.values == set(["LC1", "LLD1"])
+
+  # Test the following 
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  #     compilers:
+  #       add-features: ["C1"]
+  #       - gcc:
+  #         linkers:
+  #           add-features: ["CLC1"]
+  #           ld:
+  #             add-features: ["CLD1"]
+  flags = create_str_list(False, ["CLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", flags, None)
+  flags = create_str_list(False, ["CLC1"], [])
+  linkers_node = create_linker_override_node(flags, None, ld_node)
+  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
+  flags = create_str_list(False, ["C1"], [])
+  common_compiler_specific = create_compiler_specific_override_node("",flags, None, None, None) 
+  compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
+  target_node = create_target_node("x86_64-unknown-linux-gnu", compilers_node, None, None, None)
+  target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  assert result
+  assert result.name == "ld"
+  assert result.flags.values == set(["CLC1", "CLD1"])
+
+  # Test the following 
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  #     linkers:
+  #       add-flags: ["LC1"]
+  #       ld:
+  #         add-flags: ["LLD1"]
+  #     compilers:
+  #       add-features: ["C1"]
+  #       - gcc:
+  #         linkers:
+  #           add-features: ["CLC1"]
+  #           ld:
+  #             add-features: ["CLD1"]
+  flags = create_str_list(False, ["LLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", flags, None)
+  flags = create_str_list(False, ["LC1"], [])
+  linkers_node = create_linker_override_node(flags, None, ld_node)
+  flags = create_str_list(False, ["CLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", flags, None)
+  flags = create_str_list(False, ["CLC1"], [])
+  compiler_linkers_node = create_linker_override_node(flags, None, ld_node)
+  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, compiler_linkers_node)
+  flags = create_str_list(False, ["C1"], [])
+  common_compiler_specific = create_compiler_specific_override_node("",flags, None, None, None) 
+  compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
+  target_node = create_target_node("x86_64-unknown-linux-gnu", compilers_node, linkers_node, None, None)
+  target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+
+  assert result
+  assert result.name == "ld"
+  assert result.flags.values == set(["LC1", "LLD1", "CLC1", "CLD1"])
+
+
+  # Test the following
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  #     project-types:
+  #       bin:
+  #         linkers:
+  #           add-features: ["BLC1"]
+  #           ld:
+  #             add-features: ["BLLD1"]
+  #         compilers:
+  #           add-features: ["BC1"]
+  #           - gcc:
+  #             linkers:
+  #               add-features: ["BCLC1"]
+  #               ld:
+  #                 add-features: ["BCLD1"]
+
+  assert False, "TODO"
+  # flags = create_str_list(False, ["BLC1"], [])
+  # bin_ld_node = create_specific_linker_override_node("ld", flags, None)
+  # flags = create_str_list(False, ["BLLD1"], [])
+  # linkers_node = create_linker_override_node(flags, None, bin_ld_node)
+  # bin_node = create_project_type_specific_override_node("bin", linkers_node, None)
+  # project_types_node = create_project_type_override_node([bin_node])
+  # target_node = create_target_node("x86_64-unknown-linux-gnu", None, None, project_types_node, None)
+  # target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
+  # result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+
+  # assert result
+  # assert result.name == "ld"
+  # assert result.flags.values == set(["BLC1", "BLLD1"])
+
+
+  # Test the following
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  #     profiles:
+  #       debug:
+  #         project-types:
+  #           bin:
+  #             linkers:
+  #               add-features: ["BLC1"]
+  #               ld:
+  #                 add-features: ["BLLD1"]
+  #             compilers:
+  #               add-features: ["BC1"]
+  #               - gcc:
+  #                 linkers:
+  #                   add-features: ["BCLC1"]
+  #                   ld:
+  #                     add-features: ["BCLD1"]
+  #         linkers:
+  #           add-features: ["LC1"]
+  #           ld:
+  #             add-features: ["LLD1"]
+  #         compilers:
+  #           add-features: ["C1"]
+  #           - gcc:
+  #             linkers:
+  #               add-features: ["CLC1"]
+  #               ld:
+  #                 add-features: ["CLD1"]
+  assert False, "TODO"
+
+  # Test the following
+  #
+  # targets:
+  #   - x86_64-unknown-linux-gnu:
+  #     project-types:
+  #       bin:
+  #         linkers:
+  #           add-features: ["BLC1"]
+  #           ld:
+  #             add-features: ["BLLD1"]
+  #         compilers:
+  #           add-features: ["BC1"]
+  #           - gcc:
+  #             linkers:
+  #               add-features: ["BCLC1"]
+  #               ld:
+  #                 add-features: ["BCLD1"]
+  #     profiles:
+  #       debug:
+  #         project-types:
+  #           bin:
+  #             linkers:
+  #               add-features: ["BLC1"]
+  #               ld:
+  #                 add-features: ["BLLD1"]
+  #             compilers:
+  #               add-features: ["BC1"]
+  #               - gcc:
+  #                 linkers:
+  #                   add-features: ["BCLC1"]
+  #                   ld:
+  #                     add-features: ["BCLD1"]
+  #         linkers:
+  #           add-features: ["LC1"]
+  #           ld:
+  #             add-features: ["LLD1"]
+  #         compilers:
+  #           add-features: ["C1"]
+  #           - gcc:
+  #             linkers:
+  #               add-features: ["CLC1"]
+  #               ld:
+  #                 add-features: ["CLD1"]
+  assert False, "TODO"
+
+
+
+  
 def test_get_specific_linker():
   test_get_specific_linker_from_linker_specific_node()
   test_get_specific_linker_from_compiler_specific_node()
   test_get_specific_linker_from_project_type_specific_node()
   test_get_specific_linker_from_profile_specific_node()
+  test_get_specific_linker_from_target_specific_node()

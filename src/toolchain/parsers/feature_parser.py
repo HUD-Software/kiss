@@ -41,9 +41,10 @@ def yaml_parse_feature_args(data:dict, feature_name:str) -> FeatureArgsNode:
                     raise ValueError(f"'min' must be a integer value ({feature_name})")
                 args.min = value
             case "max":
-                if value is not None and not isinstance(value, int):
-                    raise ValueError(f"'max' must be a integer value ({feature_name})")
-                args.max = value
+                if value is not None:
+                    if not isinstance(value, int):
+                        raise ValueError(f"'max' must be a integer value ({feature_name})")
+                    args.max = value
             case "separator":
                 if not isinstance(value, str):
                     raise ValueError(f"'separator' must be a string value ({feature_name})")

@@ -154,7 +154,10 @@ class ProfileSpecificOverrideNode:
                 project_types_linker_specific_overrides = value
         return project_types_linker_specific_overrides.resolve_extends(compiler_linker_specific_override_ext, linker_feature_rules)
 
-        
+    def get_compiler_specific_override(self, project_type_name: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers: dict[str, LinkerNode])  -> Result[CompilerSpecificOverrideNode, ValidationError]:
+        project_types_linker_specific_overrides = self.project_types_overrides.get_compiler_specific_override(project_type_name, compiler_name)
+        return project_types_linker_specific_overrides.resolve_extends(self.compiler_overrides, compiler_feature_rules, linkers)
+    
     def resolve_extends(self, parent: ProfileSpecificOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProfileSpecificOverrideNode, ValidationError]:
         result = ProfileSpecificOverrideNode(self.name)
 
@@ -206,9 +209,13 @@ class ProfilesOverrideNode:
 
     def get_linker_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
         specific_override = self.profile_overrides.get(profile_name)
-        if not specific_override:
-            return ProfileSpecificOverrideNode(profile_name).get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules)
+        specific_override = specific_override if specific_override is not None else ProfileSpecificOverrideNode(profile_name)
         return specific_override.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules)
+
+    def get_compiler_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers: dict[str, LinkerNode]):
+        specific_override = self.profile_overrides.get(profile_name)
+        specific_override = specific_override if specific_override is not None else ProfileSpecificOverrideNode(profile_name)
+        return specific_override.get_compiler_specific_override(project_type_name, compiler_name, compiler_feature_rules, linkers)
     
     def resolve_extends(self, parent: ProfilesOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProfilesOverrideNode, ValidationError]:
         result = ProfilesOverrideNode()

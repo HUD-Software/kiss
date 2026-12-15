@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from result import Err, Ok, Result
-from toolchain.nodes.compiler_nodes import CompilerNode, CompilersOverrideNode
+from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
 from toolchain.nodes.feature_node import FeatureRuleNodeList, ValidationError
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from toolchain.nodes.profile_nodes import ProfilesOverrideNode
@@ -95,7 +95,22 @@ class TargetNode:
             case Ok(value):
                 return value.resolve_extends(project_type_linker_ext, linker_feature_rules)
 
-            
+    def get_compiler_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers: dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
+        project_type_compiler = self.project_type_overrides.get_compiler_specific_override(project_type_name, compiler_name)
+
+        match project_type_compiler.resolve_extends(compiler_override, compiler_feature_rules, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                project_type_compiler_ext = value
+        
+        match self.profile_overrides.get_compiler_specific_override(profile_name, project_type_name, compiler_name, compiler_feature_rules, linkers):
+            case Err() as err:
+                return err
+            case Ok(value):
+                return value.resolve_extends(project_type_compiler_ext, compiler_feature_rules, linkers)
+                
     def resolve_extends(self, parent: TargetNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[TargetNode, ValidationError]:
         result = TargetNode(self.name)
         result.arch = ""

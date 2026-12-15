@@ -41,10 +41,10 @@ profiles:
       add-defines: [KISS_DEBUG]
       msvc-compiler:
         enable-features: [OPT_LEVEL_0, WINDOWS_DLL_RUNTIME_DEBUG]
+        linkers:
+          enable-features: [ENABLE_INCREMENTAL_LINK]
       gcc: 
         enable-features: [OPT_LEVEL_0]
-    linkers:
-      enable-features: [ENABLE_INCREMENTAL_LINK]
     project-types:
       dyn:
         compilers:

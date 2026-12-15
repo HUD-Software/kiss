@@ -42,8 +42,16 @@ class InvalidExtends:
 
 
 
+@dataclass(frozen=True, slots=True)
+class MissingFeature:
+    feature_name: str
+    node : str
 
-type ValidationError = OnlyOneViolation | IncompatibleViolation | InvalidExtends | NotFound
+    def __str__(self) -> str:
+        return (f"Feature '{self.feature_name}' not found in '{self.node}'")
+
+
+type ValidationError = OnlyOneViolation | IncompatibleViolation | InvalidExtends | MissingFeature
 
 
 class FeatureArgsNode:

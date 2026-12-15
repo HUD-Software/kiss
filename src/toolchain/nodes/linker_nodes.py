@@ -1,7 +1,7 @@
 from __future__ import annotations
 import copy
 from result import Err, Ok, Result
-from toolchain.nodes.feature_node import FeatureNodeList, FeatureRuleNodeList, FeatureStrList, InvalidExtends, ValidationError, resolve_extends_feature_list
+from toolchain.nodes.feature_node import FeatureNodeList, FeatureRuleNodeList, FeatureStrList, InvalidExtends, MissingFeature, ValidationError, resolve_extends_feature_list
 from toolchain.nodes.property import  StrList, resolve_extends_str_list
 
 class LinkerNode:
@@ -99,9 +99,34 @@ class LinkerSpecificOverrideNode:
             case Ok(feature_list):
                 result.features = feature_list
         return Ok(result)
-    
-    
-    
+
+    def resolve_feature_dependencies(self, linker : LinkerNode) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+        assert self.name == linker.name
+
+        feature_to_resolve = FeatureStrList()
+        pending = list(self.features.values)
+
+        while pending:
+            feature_name = pending.pop()
+            if feature_name in feature_to_resolve.values:
+                continue  # already resolved (also protects against cycles)
+
+            # Find the feature in the linker
+            feature = linker.feature_list.get_by_name(feature_name)
+            if not feature:
+                return Err(MissingFeature(feature_name, linker.name))
+
+            # Add this feature
+            feature_to_resolve.values.add(feature_name)
+
+            # Queue its dependencies, they may bring their own
+            pending.extend(feature.features)
+
+
+            
+            
+
+
 class LinkersOverrideNode:
     """Represents the 'linkers:' block.
     Contains global enable-features + per-linker overrides 'LinkerSpecificOverrideNode' nodes.

@@ -687,19 +687,19 @@ def test_get_specific_linker_from_profile_specific_node():
     #         ld:
     #           add-flags: ["BLLD1"]
     #       compilers:
-    #         add-features: ["BC1"]
+    #         add-flags: ["BC1"]
     #         - gcc:
     #           linkers:
-    #             add-features: ["BCLC1"]
+    #             add-flags: ["BCLC1"]
     #             ld:
-    #               add-features: ["BCLD1"]
+    #               add-flags: ["BCLD1"]
     #   compilers:
-    #     add-features: ["C1"]
+    #     add-flags: ["C1"]
     #     - gcc:
     #       linkers:
-    #         add-features: ["CLC1"]
+    #         add-flags: ["CLC1"]
     #         ld:
-    #           add-features: ["CLD1"]
+    #           add-flags: ["CLD1"]
     flags = create_str_list(False, ["CLD1"], [])
     ld_node = create_specific_linker_override_node("ld", flags, None)
     flags = create_str_list(False, ["CLC1"], [])
@@ -723,9 +723,9 @@ def test_get_specific_linker_from_profile_specific_node():
     bin_node = create_project_type_specific_override_node("bin", bin_linkers_node, bin_compilers_node)
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", debug_compilers_node, None, project_types_node)
-    profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
+    profile_node_ext = profile_node.resolve_extends(None, {}, {}).unwrap()
 
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
     
     assert result
     assert result.name == "ld"
@@ -1296,14 +1296,175 @@ def test_get_specific_linker_from_target_specific_node():
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
   result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
 
+   # Check "ld"
   assert result
   assert result.name == "ld"
   assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
                                         "BCLD1", "BCLC1", "BLLD1", "BLC1",
                                         "LC1", "LLD1",
-                                        "CLC1", "CLD1" ])
+                                        "CLC1", "CLD1"])
+
+  # Check "unkown" linker
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "unkown", FeatureRuleNodeList()).unwrap()
+      
+  assert result
+  assert result.name == "unkown"
+  assert result.features.values == set(["DCLC1","DLC1",  "DBCLC1", "DBLC1",
+                                        "BCLC1", "BLC1",
+                                        "LC1", 
+                                        "CLC1"])
+
+  # Check "unkown" compiler
+  result = target_node_ext.get_linker_specific_override("debug","bin", "unkown", "ld", FeatureRuleNodeList()).unwrap()
+      
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["BLC1", "BLLD1",
+                                        "DBLC1", "DBLLD1",
+                                        "DLC1", "DLLD1",
+                                        "LC1", "LLD1"])
+
+  # Check "unkown" linker and "unkown" compiler
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+      
+  assert result
+  assert result.name == "unkown"
+  assert result.features.values == set(["BLC1", 
+                                        "DBLC1",
+                                        "DLC1",
+                                        "LC1"])
 
 
+  # Check "unkown" linker, "unkown" compiler and "unkown" project type
+  result = target_node_ext.get_linker_specific_override("debug", "unkown", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+      
+  assert result
+  assert result.name == "unkown"
+  assert result.features.values == set(["DLC1",
+                                        "LC1"])
+
+
+  # Check "unkown" profile, "unkown" linker, "unkown" compiler and "unkown" project type
+  result = target_node_ext.get_linker_specific_override("unkown", "unkown", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+      
+  assert result
+  assert result.name == "unkown"
+  assert result.features.values == set(["LC1"])
+
+
+  ##
+  # Test with rule that replace in linkers:
+
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "LLD1"])])
+  ld_linker = create_linker_node("ld", None, feature_rule_list)
+  all_linkers = {ld_linker.name: ld_linker}
+  
+  target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  
+
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
+                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
+                                        "LLD1",
+                                        "CLC1", "CLD1"])
+
+  ##
+  # Test with rule that replace in compilers:
+
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "CLD1"])])
+  ld_linker = create_linker_node("ld", None, feature_rule_list)
+  all_linkers = {ld_linker.name: ld_linker}
+  
+  target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  
+
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
+                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
+                                        "LLD1",
+                                        "CLC1", "CLD1"])
+
+  ##
+  # Test with rule that replace in project type linkers:
+
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "BLLD1"])])
+  ld_linker = create_linker_node("ld", None, feature_rule_list)
+  all_linkers = {ld_linker.name: ld_linker}
+  
+  target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  
+
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
+                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
+                                        "LLD1",
+                                        "CLC1", "CLD1"])
+ 
+
+  ##
+  # Test with rule that replace in project type compiler linkers:
+
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "BCLD1"])])
+  ld_linker = create_linker_node("ld", None, feature_rule_list)
+  all_linkers = {ld_linker.name: ld_linker}
+  
+  target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  
+
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
+                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
+                                        "LLD1",
+                                        "CLC1", "CLD1"])
+
+  ##
+  # Test with rule that replace in profiles linkers:
+
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "DLLD1"])])
+  ld_linker = create_linker_node("ld", None, feature_rule_list)
+  all_linkers = {ld_linker.name: ld_linker}
+  
+  target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
+                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
+                                        "LLD1",
+                                        "CLC1", "CLD1"])
+  
+  ##
+  # Test with rule that replace in profiles compiler linkers:
+
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "DBCLD1"])])
+  ld_linker = create_linker_node("ld", None, feature_rule_list)
+  all_linkers = {ld_linker.name: ld_linker}
+  
+  target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+
+  assert result
+  assert result.name == "ld"
+  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
+                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
+                                        "LLD1",
+                                        "CLC1", "CLD1"])
+  
 def test_get_specific_linker():
   test_get_specific_linker_from_linker_specific_node()
   test_get_specific_linker_from_compiler_specific_node()

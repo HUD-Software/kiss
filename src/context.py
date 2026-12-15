@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from result import Err, Ok, Result
 from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode
-from toolchain.nodes.feature_node import ValidationError
+from toolchain.nodes.feature_node import FeatureRuleNodeList, ValidationError
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode
 from toolchain.nodes.profile_nodes import ProfileNode
 from toolchain.nodes.project_type_nodes import ProjectTypeNode
@@ -226,51 +226,33 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_n
     if not profile_node:
         return Err(NotFound(f"Profile '{profile}'"))
     
-    # Find project type node
-    project_type_node = context.get_project_type(project_type)
-    if not project_type_node:
-        return Err(NotFound(f"Project type '{project_type}'"))
-    
-    # Find compiler node
-    compiler = context.get_compiler(compiler_name)
-    if not compiler:
-        return Err(NotFound(f"Compiler '{compiler_name}'"))
-
-    # Find linker node
+    # find the linker
     linker = context.get_linker(linker_name)
-    if not linker:
-        return Err(NotFound(f"Linker '{linker_name}'"))
+    linker_feature_rule_list = linker.feature_rule_list if linker else FeatureRuleNodeList()
+
+    # find the compiler
+    compiler = context.get_compiler(compiler_name)
+    compiler_feature_rule_list = compiler.feature_rule_list if compiler else FeatureRuleNodeList()
 
     # We have everyhing
     # We extends the compiler and the linker with the project type node linkers and compilers if any
     # in other words we resolve the following extends: 
+    
     # For compiler:
     #    profile ->(extends)-> project_type
     # For linker:
     #    profile ->(extends)-> project_type ->(extends)-> linker in compiler specific override
-
-    # Compiler 
-    profile_compiler_specific_override = profile_node.get_compiler_specific_override(compiler_name)
-    project_type_compiler_specific_override = project_type_node.get_compiler_specific_override(compiler_name)
-    match profile_compiler_specific_override.resolve_extends(project_type_compiler_specific_override, compiler.feature_rule_list, context.linkers):
+    match profile_node.get_linker_specific_override(project_type, compiler_name, linker_name, linker_feature_rule_list):
         case Err() as err:
             return err
         case Ok(value):
-            compiler_result = value
+            linker_configuration = value
 
-    # Linker
-    profile_linker_specific_override = profile_node.get_resolved_linker_specific_override(linker_name, compiler, linker)
-    project_type_linker_specific_override = project_type_node.get_linker_specific_override(linker_name)
-    match profile_linker_specific_override.resolve_extends(project_type_linker_specific_override, linker.feature_rule_list):
-            case Err() as err:
-                return err
-            case Ok(value):
-                project_type_linker_specific_override = value
-    compiler_linker_specific_override = project_type_compiler_specific_override.get_linker_specific_override(linker_name)
-    match project_type_linker_specific_override.resolve_extends(compiler_linker_specific_override, linker.feature_rule_list):
+    match profile_node.get_compiler_specific_override(project_type, compiler_name, compiler_feature_rule_list, context.linkers):
         case Err() as err:
             return err
         case Ok(value):
-            linker_result = value
+            compiler_configuration = value
 
-    return Ok((compiler_result, linker_result))
+
+    return Ok((compiler_configuration, linker_configuration))

@@ -844,20 +844,20 @@ def test_get_specific_compiler_from_target_specific_node():
   # targets:
   #   - x86_64-unknown-linux-gnu:
   #     linkers:
-  #       add-flags: ["LC1"]
+  #       add-features: ["LC1"]
   #       ld:
-  #         add-flags: ["LLD1"]
-  flags = create_str_list(False, ["LLD1"], [])
-  ld_node = create_specific_linker_override_node("ld", flags, None)
-  flags = create_str_list(False, ["LC1"], [])
-  linkers_node = create_linker_override_node(flags, None, ld_node)
+  #         add-features: ["LLD1"]
+  features = create_feature_str_list(False, ["LLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", None, features)
+  features = create_feature_str_list(False, ["LC1"], [])
+  linkers_node = create_linker_override_node(None, features, ld_node)
   target_node = create_target_node("x86_64-unknown-linux-gnu", None, linkers_node, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
   result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
-  assert result.name == "ld"
-  assert result.flags.values == set(["LC1", "LLD1"])
+  assert result.name == "gcc"
+  assert result.features.values == set([])
 
   # Test the following 
   #
@@ -866,59 +866,63 @@ def test_get_specific_compiler_from_target_specific_node():
   #     compilers:
   #       add-features: ["C1"]
   #       - gcc:
+  #         add-features: ["CC1"]
   #         linkers:
   #           add-features: ["CLC1"]
   #           ld:
   #             add-features: ["CLD1"]
-  flags = create_str_list(False, ["CLD1"], [])
-  ld_node = create_specific_linker_override_node("ld", flags, None)
-  flags = create_str_list(False, ["CLC1"], [])
-  linkers_node = create_linker_override_node(flags, None, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
-  flags = create_str_list(False, ["C1"], [])
-  common_compiler_specific = create_compiler_specific_override_node("",flags, None, None, None) 
+  features = create_feature_str_list(False, ["CLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", None, features)
+  features = create_feature_str_list(False, ["CLC1"], [])
+  linkers_node = create_linker_override_node(None, features, ld_node)
+  features = create_feature_str_list(False, ["CC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, linkers_node)
+  features = create_feature_str_list(False, ["C1"], [])
+  common_compiler_specific = create_compiler_specific_override_node("",None, features, None, None) 
   compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
   target_node = create_target_node("x86_64-unknown-linux-gnu", compilers_node, None, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
   result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
   assert result
-  assert result.name == "ld"
-  assert result.flags.values == set(["CLC1", "CLD1"])
+  assert result.name == "gcc"
+  assert result.features.values == set(["C1", "CC1"])
 
   # Test the following 
   #
   # targets:
   #   - x86_64-unknown-linux-gnu:
   #     linkers:
-  #       add-flags: ["LC1"]
+  #       add-features: ["LC1"]
   #       ld:
-  #         add-flags: ["LLD1"]
+  #         add-features: ["LLD1"]
   #     compilers:
   #       add-features: ["C1"]
   #       - gcc:
+  #         add-features: ["CC1"]
   #         linkers:
   #           add-features: ["CLC1"]
   #           ld:
   #             add-features: ["CLD1"]
-  flags = create_str_list(False, ["LLD1"], [])
-  ld_node = create_specific_linker_override_node("ld", flags, None)
-  flags = create_str_list(False, ["LC1"], [])
-  linkers_node = create_linker_override_node(flags, None, ld_node)
-  flags = create_str_list(False, ["CLD1"], [])
-  ld_node = create_specific_linker_override_node("ld", flags, None)
-  flags = create_str_list(False, ["CLC1"], [])
-  compiler_linkers_node = create_linker_override_node(flags, None, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, compiler_linkers_node)
-  flags = create_str_list(False, ["C1"], [])
-  common_compiler_specific = create_compiler_specific_override_node("",flags, None, None, None) 
+  features = create_feature_str_list(False, ["LLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", None, features)
+  features = create_feature_str_list(False, ["LC1"], [])
+  linkers_node = create_linker_override_node(None, features, ld_node)
+  features = create_feature_str_list(False, ["CLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", None, features)
+  features = create_feature_str_list(False, ["CLC1"], [])
+  compiler_linkers_node = create_linker_override_node(None, features, ld_node)
+  features = create_feature_str_list(False, ["CC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, compiler_linkers_node)
+  features = create_feature_str_list(False, ["C1"], [])
+  common_compiler_specific = create_compiler_specific_override_node("",None, features, None, None) 
   compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
   target_node = create_target_node("x86_64-unknown-linux-gnu", compilers_node, linkers_node, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
   result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
-  assert result.name == "ld"
-  assert result.flags.values == set(["LC1", "LLD1", "CLC1", "CLD1"])
+  assert result.name == "gcc"
+  assert result.features.values == set(["C1", "CC1"])
 
 
   # Test the following
@@ -934,21 +938,23 @@ def test_get_specific_compiler_from_target_specific_node():
   #         compilers:
   #           add-features: ["BC1"]
   #           - gcc:
+  #             add-features: ["BCC1"]
   #             linkers:
   #               add-features: ["BCLC1"]
   #               ld:
   #                 add-features: ["BCLD1"]
-  flags = create_str_list(False, ["BLLD1"], [])
-  ld_node = create_specific_linker_override_node("ld", flags, None)
-  flags = create_str_list(False, ["BLC1"], [])
-  linkers_node = create_linker_override_node(flags, None, ld_node)
-  flags = create_str_list(False, ["BCLD1"], [])
-  ld_node = create_specific_linker_override_node("ld", flags, None)
-  flags = create_str_list(False, ["BCLC1"], [])
-  compiler_linkers_node = create_linker_override_node(flags, None, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, compiler_linkers_node)
-  flags = create_str_list(False, ["BC1"], [])
-  common_compiler_specific = create_compiler_specific_override_node("",flags, None, None, None) 
+  features = create_feature_str_list(False, ["BLLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", None, features)
+  features = create_feature_str_list(False, ["BLC1"], [])
+  linkers_node = create_linker_override_node(None, features, ld_node)
+  features = create_feature_str_list(False, ["BCLD1"], [])
+  ld_node = create_specific_linker_override_node("ld", None, features)
+  features = create_feature_str_list(False, ["BCLC1"], [])
+  compiler_linkers_node = create_linker_override_node(None, features, ld_node)
+  features = create_feature_str_list(False, ["BCC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, compiler_linkers_node)
+  features = create_feature_str_list(False, ["BC1"], [])
+  common_compiler_specific = create_compiler_specific_override_node("",None, features, None, None) 
   compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
   bin_node = create_project_type_specific_override_node("bin", linkers_node, compilers_node)
   project_types_node = create_project_type_override_node([bin_node])
@@ -957,8 +963,8 @@ def test_get_specific_compiler_from_target_specific_node():
   result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
-  assert result.name == "ld"
-  assert result.flags.values == set(["BCLD1", "BCLC1", "BLLD1", "BLC1"])
+  assert result.name == "gcc"
+  assert result.features.values == set(["BC1", "BCC1"])
 
   # Test the following
   #
@@ -975,6 +981,7 @@ def test_get_specific_compiler_from_target_specific_node():
   #             compilers:
   #               add-features: ["DBC1"]
   #               - gcc:
+  #                 add-features: ["DBCC1"]
   #                 linkers:
   #                   add-features: ["DBCLC1"]
   #                   ld:
@@ -986,6 +993,7 @@ def test_get_specific_compiler_from_target_specific_node():
   #         compilers:
   #           add-features: ["DC1"]
   #           - gcc:
+  #             add-features : ["DCC1"]
   #             linkers:
   #               add-features: ["DCLC1"]
   #               ld:
@@ -996,7 +1004,8 @@ def test_get_specific_compiler_from_target_specific_node():
   ld_node = create_specific_linker_override_node("ld", None, features)
   features = create_feature_str_list(False, ["DCLC1"], [])
   linkers_node = create_linker_override_node(None, features, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
+  features = create_feature_str_list(False, ["DCC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, linkers_node)
   features = create_feature_str_list(False, ["DC1"], [])
   common_compiler_specific = create_compiler_specific_override_node("", None, features, None, None) 
   debug_compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
@@ -1012,7 +1021,8 @@ def test_get_specific_compiler_from_target_specific_node():
   ld_node = create_specific_linker_override_node("ld", None, features)
   features = create_feature_str_list(False, ["DBCLC1"], [])
   linkers_node = create_linker_override_node(None, features, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
+  features = create_feature_str_list(False, ["DBCC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, linkers_node)
   features = create_feature_str_list(False, ["DBC1"], [])
   common_compiler_specific = create_compiler_specific_override_node("", None, features, None, None) 
   project_type_compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
@@ -1033,8 +1043,8 @@ def test_get_specific_compiler_from_target_specific_node():
   result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
-  assert result.name == "ld"
-  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1" ])
+  assert result.name == "gcc"
+  assert result.features.values == set(["DC1", "DCC1", "DBC1", "DBCC1" ])
  
   # Test the following
   #
@@ -1049,6 +1059,7 @@ def test_get_specific_compiler_from_target_specific_node():
   #         compilers:
   #           add-features: ["BC1"]
   #           - gcc:
+  #             add-features: ["BCC1"]
   #             linkers:
   #               add-features: ["BCLC1"]
   #               ld:
@@ -1064,6 +1075,7 @@ def test_get_specific_compiler_from_target_specific_node():
   #             compilers:
   #               add-features: ["DBC1"]
   #               - gcc:
+  #                 add-features: ["DBCC1"]
   #                 linkers:
   #                   add-features: ["DBCLC1"]
   #                   ld:
@@ -1075,6 +1087,7 @@ def test_get_specific_compiler_from_target_specific_node():
   #         compilers:
   #           add-features: ["DC1"]
   #           - gcc:
+  #             add-features : ["DCC1"]
   #             linkers:
   #               add-features: ["DCLC1"]
   #               ld:
@@ -1086,6 +1099,7 @@ def test_get_specific_compiler_from_target_specific_node():
   #     compilers:
   #       add-features: ["C1"]
   #       - gcc:
+  #         add-features: ["CC1"]
   #         linkers:
   #           add-features: ["CLC1"]
   #           ld:
@@ -1102,7 +1116,8 @@ def test_get_specific_compiler_from_target_specific_node():
   ld_node = create_specific_linker_override_node("ld", None, features)
   features = create_feature_str_list(False, ["CLC1"], [])
   linkers_node = create_linker_override_node(None, features, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
+  features = create_feature_str_list(False, ["CC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, linkers_node)
   features = create_feature_str_list(False, ["C1"], [])
   common_compiler_specific = create_compiler_specific_override_node("", None, features, None, None) 
   target_compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
@@ -1112,7 +1127,8 @@ def test_get_specific_compiler_from_target_specific_node():
   ld_node = create_specific_linker_override_node("ld", None, features)
   features = create_feature_str_list(False, ["DCLC1"], [])
   linkers_node = create_linker_override_node(None, features, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
+  features = create_feature_str_list(False, ["DCC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, linkers_node)
   features = create_feature_str_list(False, ["DC1"], [])
   common_compiler_specific = create_compiler_specific_override_node("", None, features, None, None) 
   debug_compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
@@ -1126,7 +1142,8 @@ def test_get_specific_compiler_from_target_specific_node():
   ld_node = create_specific_linker_override_node("ld", None, features)
   features = create_feature_str_list(False, ["DBCLC1"], [])
   linkers_node = create_linker_override_node(None, features, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, linkers_node)
+  features = create_feature_str_list(False, ["DBCC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, linkers_node)
   features = create_feature_str_list(False, ["DBC1"], [])
   common_compiler_specific = create_compiler_specific_override_node("", None, features, None, None) 
   project_type_compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
@@ -1149,7 +1166,8 @@ def test_get_specific_compiler_from_target_specific_node():
   ld_node = create_specific_linker_override_node("ld", None, features)
   features = create_feature_str_list(False, ["BCLC1"], [])
   compiler_linkers_node = create_linker_override_node(None, features, ld_node)
-  gcc_node = create_compiler_specific_override_node("gcc", None, None, None, compiler_linkers_node)
+  features = create_feature_str_list(False, ["BCC1"], [])
+  gcc_node = create_compiler_specific_override_node("gcc", None, features, None, compiler_linkers_node)
   features = create_feature_str_list(False, ["BC1"], [])
   common_compiler_specific = create_compiler_specific_override_node("",None, features, None, None) 
   compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
@@ -1163,29 +1181,22 @@ def test_get_specific_compiler_from_target_specific_node():
 
    # Check "ld"
   assert result
-  assert result.name == "ld"
-  assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-                                        "BCLD1", "BCLC1", "BLLD1", "BLC1",
-                                        "LC1", "LLD1",
-                                        "CLC1", "CLD1"])
+  assert result.name == "gcc"
+  assert result.features.values == set(["CC1", "C1", "DCC1", "DC1", "DBCC1", "DBC1", "BCC1", "BC1"])
 
   # Check "unkown" compiler
-  target_node_ext.get_compiler_specific_override("debug", "bin", "unkown", FeatureRuleNodeList(), {}).unwrap()
+  result = target_node_ext.get_compiler_specific_override("debug", "bin", "unkown", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
-  assert result.name == "ld"
-  assert result.features.values == set(["BLC1", "BLLD1",
-                                        "DBLC1", "DBLLD1",
-                                        "DLC1", "DLLD1",
-                                        "LC1", "LLD1"])
+  assert result.name == "unkown"
+  assert result.features.values == set(["C1",  "DC1",  "DBC1",  "BC1"])
 
   # Check "unkown" compiler and "unkown" project type
   result = target_node_ext.get_compiler_specific_override("debug", "unkown", "unkown", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
   assert result.name == "unkown"
-  assert result.features.values == set(["DLC1",
-                                        "LC1"])
+  assert result.features.values == set(["C1",  "DC1"])
 
 
   # Check "unkown" profile, "unkown" compiler and "unkown" project type
@@ -1193,121 +1204,56 @@ def test_get_specific_compiler_from_target_specific_node():
       
   assert result
   assert result.name == "unkown"
-  assert result.features.values == set(["LC1"])
+  assert result.features.values == set(["C1"])
 
 
   ##
-  # Test with rule that replace in linkers:
+  # Test with rule that replace in compilers:
 
   # linker ld with only one rule
-  # feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "LLD1"])])
-  # ld_linker = create_linker_node("ld", None, feature_rule_list)
-  # all_linkers = {ld_linker.name: ld_linker}
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["CC1", "C1"])])
+  gcc_compiler = create_compiler_node("gcc", None, feature_rule_list)
+  all_compilers = {gcc_compiler.name: gcc_compiler}
   
-  # target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  # result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
-  
-
-  # assert result
-  # assert result.name == "ld"
-  # assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-  #                                       "BCLD1", "BCLC1", "BLLD1", "BLC1",
-  #                                       "LLD1",
-  #                                       "CLC1", "CLD1"])
-
-  # ##
-  # # Test with rule that replace in compilers:
-
-  # # linker ld with only one rule
-  # feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "CLD1"])])
-  # ld_linker = create_linker_node("ld", None, feature_rule_list)
-  # all_linkers = {ld_linker.name: ld_linker}
-  
-  # target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  # result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  target_node_ext = target_node.resolve_extends(None, {}, all_compilers).unwrap()
+  result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", feature_rule_list, {}).unwrap()
   
 
-  # assert result
-  # assert result.name == "ld"
-  # assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-  #                                       "BCLD1", "BCLC1", "BLLD1", "BLC1",
-  #                                       "LLD1",
-  #                                       "CLC1", "CLD1"])
+  assert result
+  assert result.name == "gcc"
+  assert result.features.values == set(["CC1", "DCC1", "DC1", "DBCC1", "DBC1", "BCC1", "BC1"])
 
-  # ##
-  # # Test with rule that replace in project type linkers:
+  ##
+  # Test with rule that replace in project type compilers:
 
-  # # linker ld with only one rule
-  # feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "BLLD1"])])
-  # ld_linker = create_linker_node("ld", None, feature_rule_list)
-  # all_linkers = {ld_linker.name: ld_linker}
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["BC1", "BCC1"])])
+  gcc_compiler = create_compiler_node("gcc", None, feature_rule_list)
+  all_compilers = {gcc_compiler.name: gcc_compiler}
   
-  # target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  # result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  target_node_ext = target_node.resolve_extends(None, {}, all_compilers).unwrap()
+  result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", feature_rule_list, {}).unwrap()
   
 
-  # assert result
-  # assert result.name == "ld"
-  # assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-  #                                       "BCLD1", "BCLC1", "BLLD1", "BLC1",
-  #                                       "LLD1",
-  #                                       "CLC1", "CLD1"])
+  assert result
+  assert result.name == "gcc"
+  assert result.features.values == set(["CC1", "C1", "DCC1", "DC1", "DBCC1", "DBC1", "BCC1"])
  
 
-  # ##
-  # # Test with rule that replace in project type compiler linkers:
+  ##
+  # Test with rule that replace in profiles compiler linkers:
 
-  # # linker ld with only one rule
-  # feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "BCLD1"])])
-  # ld_linker = create_linker_node("ld", None, feature_rule_list)
-  # all_linkers = {ld_linker.name: ld_linker}
+  # linker ld with only one rule
+  feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["DBCC1", "DCC1"])])
+  gcc_compiler = create_compiler_node("gcc", None, feature_rule_list)
+  all_compilers = {gcc_compiler.name: gcc_compiler}
   
-  # target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  # result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
-  
+  target_node_ext = target_node.resolve_extends(None, {}, all_compilers).unwrap()
+  result = target_node_ext.get_compiler_specific_override("debug", "bin", "gcc", feature_rule_list, {}).unwrap()
 
-  # assert result
-  # assert result.name == "ld"
-  # assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-  #                                       "BCLD1", "BCLC1", "BLLD1", "BLC1",
-  #                                       "LLD1",
-  #                                       "CLC1", "CLD1"])
-
-  # ##
-  # # Test with rule that replace in profiles linkers:
-
-  # # linker ld with only one rule
-  # feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "DLLD1"])])
-  # ld_linker = create_linker_node("ld", None, feature_rule_list)
-  # all_linkers = {ld_linker.name: ld_linker}
-  
-  # target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  # result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
-
-  # assert result
-  # assert result.name == "ld"
-  # assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-  #                                       "BCLD1", "BCLC1", "BLLD1", "BLC1",
-  #                                       "LLD1",
-  #                                       "CLC1", "CLD1"])
-  
-  # ##
-  # # Test with rule that replace in profiles compiler linkers:
-
-  # # linker ld with only one rule
-  # feature_rule_list = create_feature_rule_node_list([create_only_one_rule("_", "", ["LC1", "DBCLD1"])])
-  # ld_linker = create_linker_node("ld", None, feature_rule_list)
-  # all_linkers = {ld_linker.name: ld_linker}
-  
-  # target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  # result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
-
-  # assert result
-  # assert result.name == "ld"
-  # assert result.features.values == set(["DCLD1", "DCLC1", "DLLD1", "DLC1", "DBCLD1", "DBCLC1", "DBLLD1", "DBLC1",
-  #                                       "BCLD1", "BCLC1", "BLLD1", "BLC1",
-  #                                       "LLD1",
-  #                                       "CLC1", "CLD1"])
+  assert result
+  assert result.name == "gcc"
+  assert result.features.values == set(["CC1", "C1", "DC1", "DBCC1", "DBC1", "BCC1", "BC1"])
 
 def test_get_specific_compiler():
     test_get_specific_compiler_from_compiler_node()

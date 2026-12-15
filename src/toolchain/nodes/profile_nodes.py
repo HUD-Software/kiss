@@ -155,8 +155,9 @@ class ProfileSpecificOverrideNode:
         return project_types_linker_specific_overrides.resolve_extends(compiler_linker_specific_override_ext, linker_feature_rules)
 
     def get_compiler_specific_override(self, project_type_name: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers: dict[str, LinkerNode])  -> Result[CompilerSpecificOverrideNode, ValidationError]:
+        compiler_specific_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
         project_types_linker_specific_overrides = self.project_types_overrides.get_compiler_specific_override(project_type_name, compiler_name)
-        return project_types_linker_specific_overrides.resolve_extends(self.compiler_overrides, compiler_feature_rules, linkers)
+        return project_types_linker_specific_overrides.resolve_extends(compiler_specific_override, compiler_feature_rules, linkers)
     
     def resolve_extends(self, parent: ProfileSpecificOverrideNode | None, linkers: dict[str, LinkerNode], compilers: dict[str, CompilerNode]) -> Result[ProfileSpecificOverrideNode, ValidationError]:
         result = ProfileSpecificOverrideNode(self.name)

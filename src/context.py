@@ -220,11 +220,27 @@ class NotFound:
     def __str__(self) -> str:
         return (f"{self.name} not found.")
 
-def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type: str, profile: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError | NotFound]:
+def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_name: str, linker_name: str, project_type_name: str, profile_name: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError | NotFound]:
+    # find linker node
+    linker_node = context.get_linker(linker_name)
+    if not linker_node:
+        return Err(NotFound(f"Linker '{linker_name}'"))
+        
+    # find compiler node
+    compiler_node = context.get_compiler(compiler_name)
+    if not compiler_node:
+        return Err(NotFound(f"Compiler '{compiler_name}'"))
+
+    # find project type node
+    project_type_node = context.get_project_type(project_type_name)
+    if not project_type_node:
+        return Err(NotFound(f"Project type '{project_type_name}'"))
+
+        
     # find profile node
-    profile_node = context.get_profile(profile)
+    profile_node = context.get_profile(profile_name)
     if not profile_node:
-        return Err(NotFound(f"Profile '{profile}'"))
+        return Err(NotFound(f"Profile '{profile_name}'"))
     
     # find the linker
     linker = context.get_linker(linker_name)
@@ -240,19 +256,36 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_n
     
     # For compiler:
     #    profile ->(extends)-> project_type
+    projet_type_compiler_conf = project_type_node.get_compiler_specific_override(compiler_name)
+    match profile_node.get_compiler_specific_override(project_type_name, compiler_name, compiler_feature_rule_list, context.linkers):
+        case Err() as err:
+            return err
+        case Ok(value):
+            profile_compiler_conf= value
+    match profile_compiler_conf.resolve_extends(projet_type_compiler_conf, compiler_feature_rule_list, context.linkers):
+        case Err() as err:
+            return err
+        case Ok(value):
+            compiler_conf =value
+    
     # For linker:
     #    profile ->(extends)-> project_type ->(extends)-> linker in compiler specific override
-    match profile_node.get_linker_specific_override(project_type, compiler_name, linker_name, linker_feature_rule_list):
+    match project_type_node.get_linker_specific_override(compiler_name, linker_name, linker.feature_rule_list):
         case Err() as err:
             return err
         case Ok(value):
-            linker_configuration = value
-
-    match profile_node.get_compiler_specific_override(project_type, compiler_name, compiler_feature_rule_list, context.linkers):
+            projet_type_compiler_conf=value
+    match profile_node.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rule_list):
         case Err() as err:
             return err
         case Ok(value):
-            compiler_configuration = value
+            profile_linker_conf= value
+    match profile_linker_conf.resolve_extends(projet_type_compiler_conf, linker_feature_rule_list):
+        case Err() as err:
+            return err
+        case Ok(value):
+            linker_conf =value
 
+    
 
-    return Ok((compiler_configuration, linker_configuration))
+    return Ok((compiler_conf, linker_conf))

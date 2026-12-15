@@ -1,7 +1,7 @@
 from toolchain.nodes.compiler_nodes import CompilerFeatureNode, CompilerFeatureNodeList, CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
 from toolchain.nodes.feature_node import FeatureArgsNode, FeatureNode, FeatureNodeList, FeatureRuleNode, FeatureRuleNodeIncompatible, FeatureRuleNodeList, FeatureRuleNodeOnlyOne, FeatureStrList
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
-from toolchain.nodes.profile_nodes import ProfileNode, ProfilesOverrideNode
+from toolchain.nodes.profile_nodes import ProfileNode, ProfileSpecificOverrideNode, ProfilesOverrideNode
 from toolchain.nodes.project_type_nodes import ProjectTypeSpecificOverrideNode, ProjectTypesOverrideNode
 from toolchain.nodes.property import StrList
 from toolchain.nodes.target_nodes import TargetNode
@@ -53,7 +53,25 @@ def create_target_node(name: str, compiler_overrides : CompilersOverrideNode | N
     if profile_overrides:
         target_node.profile_overrides = profile_overrides
     return target_node
-    
+
+
+def create_profile_specific_override_node(name: str, compiler_overrides : CompilersOverrideNode | None, linker_overrides : LinkersOverrideNode | None, project_type_overrides : ProjectTypesOverrideNode | None) -> ProfileSpecificOverrideNode:
+    node  = ProfileSpecificOverrideNode(name)
+    if linker_overrides:
+        node.linker_overrides = linker_overrides
+    if compiler_overrides:
+        node.compiler_overrides = compiler_overrides
+    if project_type_overrides:
+        node.project_types_overrides = project_type_overrides
+    return node
+
+def create_profile_override_node(profile_overrides: list[ProfileSpecificOverrideNode]) -> ProfilesOverrideNode:
+    node = ProfilesOverrideNode()
+    for profile_override in profile_overrides:
+        node.profile_overrides[profile_override.name] = profile_override
+    return node
+
+
 def create_specific_linker_override_node(name: str, flags: StrList | None, features: FeatureStrList | None) -> LinkerSpecificOverrideNode:
     linker_node = LinkerSpecificOverrideNode(name)
     if flags:

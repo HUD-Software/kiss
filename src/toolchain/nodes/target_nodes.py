@@ -67,7 +67,7 @@ class TargetNode:
     def __hash__(self):
         return hash(self.name)
 
-    def get_linker_specific_override(self, profile_name: str, project_type: str, compiler_name: str, linker_name: str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+    def get_linker_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, linker_name: str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
         compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
         compiler_linker_override = compiler_override.get_linker_specific_override(linker_name)
         linker_override = self.linker_overrides.get_linker_specific_override(linker_name)
@@ -77,7 +77,7 @@ class TargetNode:
             case Ok(value):
                 compiler_linker_override_ext = value
 
-        match self.project_type_overrides.get_linker_specific_override(project_type, compiler_name, linker_name, linker_feature_rules):
+        match self.project_type_overrides.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules):
             case Err() as err:
                 return err
             case Ok(value):
@@ -89,7 +89,7 @@ class TargetNode:
             case Ok(value):
                 project_type_linker_ext = value
         
-        match self.profile_overrides.get_linker_specific_override(profile_name, project_type, compiler_name, linker_name, linker_feature_rules):
+        match self.profile_overrides.get_linker_specific_override(profile_name, project_type_name, compiler_name, linker_name, linker_feature_rules):
             case Err() as err:
                 return err
             case Ok(value):

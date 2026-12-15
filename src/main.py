@@ -11,7 +11,7 @@ from test_extends_feature_str_list import test_extends_feature_str_list
 from test_extends_linker_specific_override_node import test_extends_linker_specific_override_node
 from test_get_specific_linker import test_get_specific_linker
 from test_get_specific_compiler import test_get_specific_compiler
-from test_resolve import test_find_compiler_and_linker
+from test_find_compiler_and_linker import test_find_compiler_and_linker
 
 
 sys.path.insert(0, os.path.dirname(__file__))

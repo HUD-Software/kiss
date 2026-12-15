@@ -267,7 +267,7 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_n
             return err
         case Ok(value):
             compiler_conf =value
-    
+
     # For linker:
     #    profile ->(extends)-> project_type ->(extends)-> linker in compiler specific override
     match project_type_node.get_linker_specific_override(compiler_name, linker_name, linker.feature_rule_list):
@@ -287,5 +287,4 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, compiler_n
             linker_conf =value
 
     
-
     return Ok((compiler_conf, linker_conf))

@@ -12,9 +12,9 @@
                 "-d",
                 "tests",
                 "list",
-                "profiles",
-                // "--name",
-                // "msvc-compiler",
+                "compilers",
+                "--name",
+                "gnu-generic-compiler",
                 "--mode",
                 "boxed"
             ],

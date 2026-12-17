@@ -157,6 +157,29 @@ def load_dir(directory: Path, loader: Callable[[str], dict[str, T]]) -> dict[str
             items[name] = node
     return items
 
+def resolve_context(context: KissContext, target_name: str,  compiler_name: str, linker_name: str, project_type_name: str, profile_name: str):
+    # We must find a way to retrieves feature rules and feature list with the parameters
+    # After that, we must extends linkers with thoses new feature rules and feature list
+    # We have now the linker that contains all feature rules and feature list that are present in all target/profile/project type/compiler
+    
+
+    linkers = ExtendResolver(context.linkers).resolve_extends(lambda node, parent: node.resolve_extends(parent)).unwrap()
+    compilers = ExtendResolver(context.compilers).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers)).unwrap()
+    project_types = ExtendResolver(context.project_types).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
+    profiles = ExtendResolver(context.profiles).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
+    targets = ExtendResolver(context.targets).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
+
+    return KissContext(
+        directory     = context.directory,
+        kiss_data     = context.kiss_data,
+        linkers       = linkers,
+        compilers     = compilers,
+        project_types = project_types,
+        profiles      = profiles,
+        targets       = targets,
+    )
+
+
 def load_context(directory: str) -> KissContext:
     project_dir = Path(directory).resolve()
     src_dir     = Path(__file__).parent
@@ -175,35 +198,6 @@ def load_context(directory: str) -> KissContext:
         with open(kiss_yaml, encoding="utf-8") as f:
             kiss_data = yaml.safe_load(f) or {}
 
-    # Load profiles from built-in profiles.yaml, then merge with user-defined profiles from kiss.yaml.
-    # If a user profile has the same name as a built-in one (e.g. 'debug'), it is merged via
-    # resolve_extends — the built-in acts as parent, the user definition as child.
-    # Unknown profiles (e.g. 'perf') are added as-is.
-    # resolve_extends is called once on the final merged state.
-    # profiles = load_profiles(str(data_dir / "profiles.yaml"))
-    # if kiss_data.get("profiles"):
-    #     user_profiles = {p["name"]: yaml_parse_profile(p) for p in kiss_data["profiles"]}
-    #     for name, user_profile in user_profiles.items():
-    #         if name in profiles:
-    #             profiles[name] = user_profile.resolve_extends(profiles[name])
-    #         else:
-    #             profiles[name] = user_profile
-    # profiles = resolve_extends(profiles)
-
-    # Load project types from built-in project-types.yaml, then merge with user-defined ones.
-    # Same semantics as profiles: same name → resolve_extends, unknown name → add as-is.
-    # if kiss_data.get("project-types"):
-    #     user_project_types = {p["name"]: yaml_parse_project_type(p) for p in kiss_data["project-types"]}
-    #     for name, user_project_type in user_project_types.items():
-    #         if name in project_types:
-    #             project_types[name] = user_project_type.resolve_extends(project_types[name])
-    #         else:
-    #             project_types[name] = user_project_type
-    linkers = ExtendResolver(linkers).resolve_extends(lambda node, parent: node.resolve_extends(parent)).unwrap()
-    compilers = ExtendResolver(compilers).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers)).unwrap()
-    project_types = ExtendResolver(project_types).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
-    profiles = ExtendResolver(profiles).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
-    targets = ExtendResolver(profiles).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
     return KissContext(
         directory     = project_dir,
         kiss_data     = kiss_data,
@@ -211,7 +205,7 @@ def load_context(directory: str) -> KissContext:
         compilers     = compilers,
         project_types = project_types,
         profiles      = profiles,
-        # targets       = resolve_extends(targets),
+        targets       = targets,
     )
 
 @dataclass(frozen=True, slots=True)
@@ -292,10 +286,10 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, target_nam
         case Ok(value):
             linker_conf =value
 
-    match linker_conf.resolve_feature_dependencies(linker):
-        case Err() as err:
-            return err
-        case  Ok(value):
-            linker_conf = value
+    # match linker_conf.resolve_feature_dependencies(linker):
+    #     case Err() as err:
+    #         return err
+    #     case  Ok(value):
+    #         linker_conf = value
     
     return Ok((compiler_conf, linker_conf))

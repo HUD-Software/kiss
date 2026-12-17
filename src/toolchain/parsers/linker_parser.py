@@ -7,12 +7,16 @@ from toolchain.parsers.parse_utils import parse_property, try_parse_list_modifie
 def yaml_parse_linker_specific_overrides(name: str, data: dict) -> LinkerSpecificOverrideNode:
     linker = LinkerSpecificOverrideNode(name)
     for key, value in data.items():
-        if try_parse_list_modifier("flags", linker.flags, key, value):
-            continue
-        elif try_parse_list_modifier("features", linker.features.str_list, key, value):
-            continue
-        else:    
-            raise ValueError(f"'{key}:{value}' is not a valid key ({name})")
+        match key:
+            case "feature-list":
+                linker.feature_list = yaml_parse_feature_list(value)
+            case _:
+                if try_parse_list_modifier("flags", linker.flags, key, value):
+                    continue
+                elif try_parse_list_modifier("features", linker.features.str_list, key, value):
+                    continue
+                else:    
+                    raise ValueError(f"'{key}:{value}' is not a valid key ({name})")
     return linker
 
 def yaml_parse_linker_overrides(data: dict) -> LinkersOverrideNode:
@@ -56,7 +60,7 @@ def yaml_parse_linker(data: dict) -> LinkerNode:
         match key:
             case "name":
                 pass
-            case "features":
+            case "feature-list":
                 node.feature_list = yaml_parse_feature_list(value)
             case "feature-rules":
                 feature_rule_list = yaml_parse_feature_rule_list(value)

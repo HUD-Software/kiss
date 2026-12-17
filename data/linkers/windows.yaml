@@ -14,7 +14,7 @@
 linkers:
   - name: msvc-linker
     is_abstract: true
-    features:
+    feature-list:
       # Remove dead code
       - name: REMOVE_DEAD_CODE
         description: Remove dead code

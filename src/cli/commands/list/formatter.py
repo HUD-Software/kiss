@@ -44,7 +44,7 @@ def append_bool_to_lines_print(name:str, value:bool, lines):
 def append_list_str_to_lines_print(name:str, value:list[str], lines):
         lines.append(f"{name}: {value}")
 
-def box_str_list(name: str, str_list: StrList, ignore_empty: bool, parent_box: Box, max_line_length: int = 80):
+def box_str_list(name: str, str_list: StrList | FeatureStrList, ignore_empty: bool, parent_box: Box, max_line_length: int = 80):
     if str_list.values or not ignore_empty:
         values = list(str_list.values)
         prefix = f"{name}: ["
@@ -76,6 +76,10 @@ def _(box_name: str, linker_node: LinkerSpecificOverrideNode, ignore_empty: bool
     box = Box(box_name)
     box_str_list("flags",linker_node.flags, ignore_empty, box)
     box_str_list("features", linker_node.features, ignore_empty, box)
+    feature_list_box = to_box("feature-list", linker_node.feature_list, ignore_empty, box)
+    box.inner_boxes.append(feature_list_box)
+    feature_rule_list_box = to_box("feature-rules", linker_node.feature_rule_list, ignore_empty, box)
+    box.inner_boxes.append(feature_rule_list_box)
     return box
 
 @register_box(LinkersOverrideNode)
@@ -198,6 +202,10 @@ def _(box_name: str, compiler_specific_node: CompilerSpecificOverrideNode, ignor
     if compiler_specific_node.linker_overrides:
         linker_overrides = to_box("linkers", compiler_specific_node.linker_overrides, ignore_empty, box)
         box.inner_boxes.append(linker_overrides)
+    feature_list_box = to_box("feature-list", compiler_specific_node.feature_list, ignore_empty, box)
+    box.inner_boxes.append(feature_list_box)
+    feature_rule_list_box = to_box("feature-rules", compiler_specific_node.feature_rule_list, ignore_empty, box)
+    box.inner_boxes.append(feature_rule_list_box)
     return box
 
 @register_box(CompilersOverrideNode)
@@ -237,10 +245,10 @@ def _(box_name: str, compiler_node: CompilerNode, ignore_empty: bool, parent_box
     if compiler_node.default_linker:
         append_list_str_to_lines_print("default-linker", compiler_node.default_linker, box.lines)
     if compiler_node.feature_list:
-        feature_list_box = to_box("features", compiler_node.feature_list, ignore_empty, box)
+        feature_list_box = to_box("feature-list", compiler_node.feature_list, ignore_empty, box)
         box.inner_boxes.append(feature_list_box)
     if compiler_node.feature_rule_list:
-        feature_rule_list_box = to_box("feature rules", compiler_node.feature_rule_list, ignore_empty, box)
+        feature_rule_list_box = to_box("feature-rules", compiler_node.feature_rule_list, ignore_empty, box)
         box.inner_boxes.append(feature_rule_list_box)
     return box
 
@@ -251,10 +259,10 @@ def _(box_name: str, linker_node: LinkerNode, ignore_empty: bool, parent_box: Bo
     if linker_node.extends:
         box.lines.append(f"extends: {linker_node.extends}")
     if linker_node.feature_list:
-        feature_list_box = to_box("features", linker_node.feature_list, ignore_empty, box)
+        feature_list_box = to_box("feature-list", linker_node.feature_list, ignore_empty, box)
         box.inner_boxes.append(feature_list_box)
     if linker_node.feature_rule_list:
-        feature_rule_list_box = to_box("feature rules", linker_node.feature_rule_list, ignore_empty, box)
+        feature_rule_list_box = to_box("feature-rules", linker_node.feature_rule_list, ignore_empty, box)
         box.inner_boxes.append(feature_rule_list_box)
     return box
 

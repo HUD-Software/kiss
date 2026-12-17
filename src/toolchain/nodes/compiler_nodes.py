@@ -70,7 +70,7 @@ class CompilerSpecificOverrideNode:
       gcc : # CompilerSpecificOverrideNode
         enable-features: []
         defines: []
-        features:
+        feature-list:
           - name: ASAN
             linkers: # LinkersOverrideNode
               ld:
@@ -83,6 +83,8 @@ class CompilerSpecificOverrideNode:
         self.flags = StrList()
         self.features = FeatureStrList ()
         self.defines = StrList()
+        self.feature_list = CompilerFeatureNodeList()
+        self.feature_rule_list = FeatureRuleNodeList()
 
     def __eq__(self, other):
         if not isinstance(other, CompilerSpecificOverrideNode):

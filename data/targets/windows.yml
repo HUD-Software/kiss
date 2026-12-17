@@ -88,7 +88,7 @@ targets:
       enable-features: [TARGET_X64]
     compilers:
       clangcl:
-        features:
+        feature-list:
           - name: ASAN
             linkers:
               enable-features: [LINK:msvcrt.lib]
@@ -106,7 +106,7 @@ targets:
       enable-features: [TARGET_X86]
     compilers:
       clangcl:
-        features:
+        feature-list:
           - name: ASAN
             linkers:
               enable-features: [LINK:msvcrt.lib]

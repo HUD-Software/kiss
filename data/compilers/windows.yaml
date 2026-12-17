@@ -2,7 +2,7 @@
 # - name:
 #   supported-linkers:
 #   default-linker:
-#   features:
+#   feature-list:
 #     - name:
 #       description:
 #       flags: []
@@ -21,7 +21,7 @@ compilers:
     supported-linkers: [link, lld-link] # List of supported linkers, also support linker that extends supported linkers
     default-linker: link # Default linker to use if multiple supported linkers are available
     is_abstract: true
-    features:
+    feature-list:
       # Optimizations
       - name: OPT_LEVEL_0
         description: No optimization
@@ -129,7 +129,7 @@ compilers:
   # MSVC cl.exe compiler
   - name: cl
     extends: msvc-compiler
-    features:
+    feature-list:
       # Address sanitizer
       - name: ASAN
         description: Enable ASAN Sanitizer
@@ -150,7 +150,7 @@ compilers:
   # MSVC clang-cl compiler
   - name: clangcl
     extends: msvc-compiler
-    features:
+    feature-list:
       # Address sanitizer
       - name: ASAN
         description: Enable ASAN Sanitizer

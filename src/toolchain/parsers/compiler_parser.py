@@ -1,7 +1,5 @@
 import yaml
 from toolchain.nodes.compiler_nodes import CompilerFeatureNode, CompilerFeatureNodeList, CompilerNode, CompilersOverrideNode, CompilerSpecificOverrideNode
-from toolchain.nodes.feature_node import FeatureNodeList, FeatureRuleNodeList
-from toolchain.nodes.linker_nodes import LinkersOverrideNode
 from toolchain.parsers.feature_parser import yaml_parse_feature, yaml_parse_feature_args, yaml_parse_feature_rule_list
 from toolchain.parsers.linker_parser import yaml_parse_linker_overrides
 from toolchain.parsers.parse_utils import parse_property, try_parse_list_modifier
@@ -12,14 +10,18 @@ def yaml_parse_compiler_specific_overrides(name: str, data: dict) -> CompilerSpe
         if isinstance(value, dict):
             compiler.linker_overrides = yaml_parse_linker_overrides(value)
         else:
-            if try_parse_list_modifier("flags", compiler.flags, key, value):
-                continue
-            elif try_parse_list_modifier("defines", compiler.defines, key, value):
-                continue
-            elif try_parse_list_modifier("features", compiler.features.str_list, key, value):
-                continue
-            else:    
-                raise ValueError(f"'{key}:{value}' is not a valid key ({name})")
+            match key:
+                case "feature-list":
+                    compiler.feature_list = yaml_parse_compiler_feature_list(value)
+                case _:
+                    if try_parse_list_modifier("flags", compiler.flags, key, value):
+                        continue
+                    elif try_parse_list_modifier("defines", compiler.defines, key, value):
+                        continue
+                    elif try_parse_list_modifier("features", compiler.features.str_list, key, value):
+                        continue
+                    else:    
+                        raise ValueError(f"'{key}:{value}' is not a valid key ({name})")
     return compiler
 
 
@@ -127,7 +129,7 @@ def yaml_parse_compiler(data: dict) -> CompilerNode:
         match key:
             case "name":
                 pass
-            case "features":
+            case "feature-list":
                 node.feature_list = yaml_parse_compiler_feature_list(value)
             case "feature-rules":
                 feature_rule_list = yaml_parse_feature_rule_list(value)

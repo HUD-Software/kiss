@@ -22,14 +22,18 @@ compilers:
     supported-linkers: [ld, gold, lld, mold] # List of supported linkers, also support linker that extends supported linkers
     default-linker: ld # Default linker to use if multiple supported linkers are available
     is_abstract: true
-    features:
+    feature-list:
       # Remove dead code
       - name: REMOVE_DEAD_CODE
         description: Remove dead code
         flags: [-ffunction-sections, -fdata-sections]
         linkers:
           enable-features: [REMOVE_DEAD_CODE]
-
+          gnu-linker:
+            feature-list:
+              - name: YOLO
+                flags: [-yolo]
+              
       # Warnings
       - name: WARNING_BASE
         description: Default warning level

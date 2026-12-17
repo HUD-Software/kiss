@@ -56,6 +56,18 @@ class LinkerNode:
                 case Ok(feature_list):
                     result.feature_list = feature_list
         return Ok(result)
+
+    def extends_with_linker_specific(self, specific: LinkerSpecificOverrideNode) -> Result[LinkerNode, ValidationError]:
+        result = LinkerNode(self.name)
+        result.is_abstract = self.is_abstract
+        result.extends = self.extends 
+        match specific.feature_list.resolve_extends(self.feature_list, result.feature_rule_list):
+            case Err() as err:
+                return err
+            case Ok(feature_list):
+                result.feature_list = feature_list
+        return Ok(result)
+        
         
 class LinkerSpecificOverrideNode:
     """Represents a per-linker override inside a 'linkers:' node.
@@ -74,7 +86,9 @@ class LinkerSpecificOverrideNode:
         self.name = name
         self.flags = StrList()
         self.features = FeatureStrList ()
-
+        self.feature_list = FeatureNodeList()
+        self.feature_rule_list = FeatureRuleNodeList()
+        
     def __eq__(self, other):
         if not isinstance(other, LinkerSpecificOverrideNode):
             return NotImplemented
@@ -100,31 +114,28 @@ class LinkerSpecificOverrideNode:
                 result.features = feature_list
         return Ok(result)
 
-    def resolve_feature_dependencies(self, linker : LinkerNode) -> Result[LinkerSpecificOverrideNode, ValidationError]:
-        assert self.name == linker.name
+    # def resolve_feature_dependencies(self, linker : LinkerNode) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+    #     assert self.name == linker.name
 
-        feature_to_resolve = FeatureStrList()
-        pending = list(self.features.values)
+    #     feature_to_resolve = FeatureStrList()
+    #     pending = list(self.features.values)
 
-        while pending:
-            feature_name = pending.pop()
-            if feature_name in feature_to_resolve.values:
-                continue  # already resolved (also protects against cycles)
+    #     while pending:
+    #         feature_name = pending.pop()
+    #         if feature_name in feature_to_resolve.values:
+    #             continue  # already resolved (also protects against cycles)
 
-            # Find the feature in the linker
-            feature = linker.feature_list.get_by_name(feature_name)
-            if not feature:
-                return Err(MissingFeature(feature_name, linker.name))
+    #         # Find the feature in the linker
+    #         feature = linker.feature_list.get_by_name(feature_name)
+    #         if not feature:
+    #             return Err(MissingFeature(feature_name, linker.name))
 
-            # Add this feature
-            feature_to_resolve.values.add(feature_name)
+    #         # Add this feature
+    #         feature_to_resolve.values.add(feature_name)
 
-            # Queue its dependencies, they may bring their own
-            pending.extend(feature.features)
+    #         # Queue its dependencies, they may bring their own
+    #         pending.extend(feature.features.values)
 
-
-            
-            
 
 
 class LinkersOverrideNode:
@@ -155,7 +166,7 @@ class LinkersOverrideNode:
         common.name = name
         return common
 
-    
+
     def resolve_extends(self, parent: LinkersOverrideNode | None,  linkers : dict[str, LinkerNode]) -> Result[LinkersOverrideNode, ValidationError]:
         result = LinkersOverrideNode()
 

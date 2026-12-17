@@ -54,13 +54,12 @@ def yaml_parse_target(data: dict) -> TargetNode:
                 if not isinstance(value, int):
                     raise ValueError(f"'pointer-width' must be a integer value ({name})")
                 node.pointer_width = value
-            case "endianess":
+            case "endianness":
                 if not isinstance(value, str):
                     raise ValueError(f"'endianness' must be a string value ({name})")
                 node.endianness = value
-           
             case "supported-compilers":
-                if try_parse_list_modifier("supported-compilers", node.supported_compilers, key, value):
+                if not try_parse_list_modifier("supported-compilers", node.supported_compilers, key, value):
                    raise ValueError(f"'supported-compilers' must be a list of string value ({name})")
             case "default-compiler":
                 if not isinstance(value, str):

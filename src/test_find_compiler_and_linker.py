@@ -1,10 +1,10 @@
 
-from context import load_context
+from context import load_context, resolve_context
 from context import load_context, find_compiler_and_linker_specific_overrides
 
 def test_find_compiler_and_linker():
     context = load_context(".")  # Load the context from the current directory (or adjust as needed)
-    
+    context = resolve_context(context)
 
     # Test finding existing compiler and linker
     target_name = "x86_64-unknown-linux-gnu"

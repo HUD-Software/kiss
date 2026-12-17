@@ -205,7 +205,6 @@ type ContextError = ValidationError | NotFound | IncompatibleLinker | Abstract
 
 
 def extend_context(context: KissContext) -> Result[KissContext, ContextError]:
-
     match ExtendResolver(context.linkers).resolve_extends(lambda node, parent: node.resolve_extends(parent)):
         case Err() as err:
             return err
@@ -288,8 +287,6 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, target_nam
     if not profile_node:
         return Err(NotFound(f"Profile '{profile_name}'"))
     
-    
-
     # We have everyhing
     # We extends the compiler and the linker with the project type node linkers and compilers if any
     # in other words we resolve the following extends: 
@@ -297,7 +294,7 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, target_nam
     # For compiler:
     #    profile ->(extends)-> project_type
     projet_type_compiler_conf = project_type_node.get_compiler_specific_override(compiler_name)
-    match profile_node.get_compiler_specific_override(project_type_name, compiler_name, compiler_feature_rule_list, context.linkers):
+    match profile_node.get_compiler_specific_override(project_type_name, compiler_name, compiler_feature_rule_list, context.compilers, context.linkers):
         case Err() as err:
             return err
         case Ok(value):

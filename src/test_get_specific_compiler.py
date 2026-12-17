@@ -22,7 +22,7 @@ def test_get_specific_compiler_from_compiler_node():
     #   - gcc:
     compilers_node =create_compiler_override_node(None, [])
     compilers_node_ext = compilers_node.resolve_extends(None, {}, {}).unwrap()
-    result = compilers_node_ext.get_compiler_specific_override("gcc")
+    result = compilers_node_ext.get_compiler_specific_override("gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set([])
@@ -34,7 +34,7 @@ def test_get_specific_compiler_from_compiler_node():
     gcc_node = create_compiler_specific_override_node("gcc", None, None, None, None)
     compilers_node =create_compiler_override_node(None, [gcc_node])
     compilers_node_ext = compilers_node.resolve_extends(None, {}, {}).unwrap()
-    result = compilers_node_ext.get_compiler_specific_override("gcc")
+    result = compilers_node_ext.get_compiler_specific_override("gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set([])
@@ -47,7 +47,7 @@ def test_get_specific_compiler_from_compiler_node():
     common_compiler_specific = create_compiler_specific_override_node("",flags, None, None, None) 
     compilers_node =create_compiler_override_node(common_compiler_specific, [])
     compilers_node_ext = compilers_node.resolve_extends(None, {}, {}).unwrap()
-    result = compilers_node_ext.get_compiler_specific_override("gcc")
+    result = compilers_node_ext.get_compiler_specific_override("gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set(["C1"])
@@ -61,7 +61,7 @@ def test_get_specific_compiler_from_compiler_node():
     gcc_node = create_compiler_specific_override_node("gcc", flags, None, None, None)
     compilers_node =create_compiler_override_node(None, [gcc_node])
     compilers_node_ext = compilers_node.resolve_extends(None, {}, {}).unwrap()
-    result = compilers_node_ext.get_compiler_specific_override("gcc")
+    result = compilers_node_ext.get_compiler_specific_override("gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set(["GC1"])
@@ -79,7 +79,7 @@ def test_get_specific_compiler_from_compiler_node():
     gcc_node = create_compiler_specific_override_node("gcc", flags, None, None, None)
     compilers_node =create_compiler_override_node(common_compiler_specific, [gcc_node])
     compilers_node_ext = compilers_node.resolve_extends(None, {}, {}).unwrap()
-    result = compilers_node_ext.get_compiler_specific_override("gcc")
+    result = compilers_node_ext.get_compiler_specific_override("gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set(["C1", "GC1"])
@@ -121,7 +121,7 @@ def test_get_specific_compiler_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
 
-    result = project_type_node.get_compiler_specific_override("bin", "gcc")
+    result = project_type_node.get_compiler_specific_override("bin", "gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set(["C1"])
@@ -132,7 +132,7 @@ def test_get_specific_compiler_from_project_type_specific_node():
     project_type_node_bin = create_project_type_specific_override_node("bin", None, None)
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
-    result = project_type_node.get_compiler_specific_override("bin", "gcc")
+    result = project_type_node.get_compiler_specific_override("bin", "gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set([])
@@ -153,7 +153,7 @@ def test_get_specific_compiler_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
     
-    result = project_type_node.get_compiler_specific_override("bin", "gcc")
+    result = project_type_node.get_compiler_specific_override("bin", "gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set(["GCC1", "C1"])
@@ -197,7 +197,7 @@ def test_get_specific_compiler_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
 
-    result = project_type_node.get_compiler_specific_override("bin", "gcc")
+    result = project_type_node.get_compiler_specific_override("bin", "gcc", {})
     assert result
     assert result.name == "gcc"
     assert result.flags.values == set(["C1", "GCC1"])
@@ -246,7 +246,7 @@ def test_get_specific_compiler_from_project_type_specific_node():
     all_compiler = {gcc_compiler.name: gcc_compiler}
     
     project_type_node_ext = project_type_node.resolve_extends(None, {}, all_compiler).unwrap()
-    result = project_type_node_ext.get_compiler_specific_override("bin", "gcc")
+    result = project_type_node_ext.get_compiler_specific_override("bin", "gcc", {})
 
     assert result
     assert result.name == "gcc"
@@ -300,7 +300,7 @@ def test_get_specific_compiler_from_project_type_specific_node():
     all_compiler = {gcc_compiler.name: gcc_compiler}
     
     project_type_node_ext = project_type_node.resolve_extends(None, {}, all_compiler).unwrap()
-    result = project_type_node_ext.get_compiler_specific_override("bin", "gcc")
+    result = project_type_node_ext.get_compiler_specific_override("bin", "gcc", {})
 
     assert result
     assert result.name == "gcc"
@@ -354,7 +354,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     # 
     profile_node = create_profile_node("debug", None, None, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
     assert result
     assert result.name == "gcc"
     assert result.features.values == set([])
@@ -373,7 +373,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     linkers_node = create_linker_override_node(flags, None, ld_node)
     profile_node = create_profile_node("debug", None, linkers_node, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
 
     assert result
     assert result.name == "gcc"
@@ -400,7 +400,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
     profile_node = create_profile_node("debug", compilers_node, None, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
 
     assert result
     assert result.name == "gcc"
@@ -434,7 +434,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
     profile_node = create_profile_node("debug", compilers_node, linkers_node, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
 
     assert result
     assert result.name == "gcc"
@@ -458,7 +458,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", None, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
     
     assert result
     assert result.name == "gcc"
@@ -490,7 +490,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", None, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
 
     assert result
     assert result.name == "gcc"
@@ -528,7 +528,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", None, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
 
     assert result
     assert result.name == "gcc"
@@ -576,7 +576,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     profile_node = create_profile_node("debug", None, debug_linkers_node, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
 
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
     
     assert result
     assert result.name == "gcc"
@@ -630,7 +630,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     profile_node = create_profile_node("debug", debug_compilers_node, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
 
-    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
     
     assert result
     assert result.name == "gcc"
@@ -697,7 +697,7 @@ def test_get_specific_compiler_from_profile_specific_node():
     profile_node_ext = profile_node.resolve_extends(None, {}, {}).unwrap()
 
     # Check "bin" project "gcc" compiler
-    result = profile_node_ext.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}).unwrap()
+    result = profile_node_ext.get_compiler_specific_override("bin", "gcc", FeatureRuleNodeList(), {}, {}).unwrap()
     
     assert result
     assert result.name == "gcc"

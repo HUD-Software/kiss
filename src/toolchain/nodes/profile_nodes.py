@@ -46,8 +46,8 @@ class ProfileNode:
     def __hash__(self):
         return hash(self.name)
 
-    def get_linker_specific_override(self, project_type: str, compiler_name: str, linker_name: str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
-        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
+    def get_linker_specific_override(self, project_type: str, compiler_name: str, linker_name: str, linker_feature_rules : FeatureRuleNodeList, compilers: dict[str, CompilerNode]) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name, compilers)
         compiler_linker_override = compiler_override.get_linker_specific_override(linker_name)
         linker_override = self.linker_overrides.get_linker_specific_override(linker_name)
         match compiler_linker_override.resolve_extends(linker_override, linker_feature_rules):
@@ -56,7 +56,7 @@ class ProfileNode:
             case Ok(value):
                 compiler_linker_override_ext = value
 
-        project_type_linker = self.project_type_overrides.get_linker_specific_override(project_type, compiler_name, linker_name, linker_feature_rules)
+        project_type_linker = self.project_type_overrides.get_linker_specific_override(project_type, compiler_name, linker_name, linker_feature_rules, compilers)
         match project_type_linker:
             case Err() as err:
                 return err
@@ -65,9 +65,9 @@ class ProfileNode:
 
         return project_type_linker.resolve_extends(compiler_linker_override_ext, linker_feature_rules)
         
-    def get_compiler_specific_override(self, project_type: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
-        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name)
-        project_type_compiler = self.project_type_overrides.get_compiler_specific_override(project_type, compiler_name)
+    def get_compiler_specific_override(self, project_type: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, compilers: dict[str, CompilerNode], linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
+        compiler_override = self.compiler_overrides.get_compiler_specific_override(compiler_name, compilers)
+        project_type_compiler = self.project_type_overrides.get_compiler_specific_override(project_type, compiler_name, compilers)
         match project_type_compiler:
             case Err() as err:
                 return err
@@ -139,15 +139,15 @@ class ProfileSpecificOverrideNode:
     def __hash__(self):
         return hash(self.name)
     
-    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+    def get_linker_specific_override(self, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules : FeatureRuleNodeList,compilers: dict[str, CompilerNode]) -> Result[LinkerSpecificOverrideNode, ValidationError]:
         linker_specific_override = self.linker_overrides.get_linker_specific_override(linker_name)
-        compiler_linker_specific_override = self.compiler_overrides.get_linker_specific_override(compiler_name, linker_name)
+        compiler_linker_specific_override = self.compiler_overrides.get_linker_specific_override(compiler_name, linker_name, compilers)
         match compiler_linker_specific_override.resolve_extends(linker_specific_override, linker_feature_rules):
             case Err() as err:
                 return err
             case Ok(value):
                 compiler_linker_specific_override_ext = value 
-        match self.project_types_overrides.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules):
+        match self.project_types_overrides.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules, compilers):
             case Err() as err:
                 return err
             case Ok(value):
@@ -208,10 +208,10 @@ class ProfilesOverrideNode:
     def __init__(self):
         self.profile_overrides = dict[str, ProfileSpecificOverrideNode]()
 
-    def get_linker_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
+    def get_linker_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, linker_name:str, linker_feature_rules : FeatureRuleNodeList, compilers: dict[str, CompilerNode]) -> Result[LinkerSpecificOverrideNode, ValidationError]:
         specific_override = self.profile_overrides.get(profile_name)
         specific_override = specific_override if specific_override is not None else ProfileSpecificOverrideNode(profile_name)
-        return specific_override.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules)
+        return specific_override.get_linker_specific_override(project_type_name, compiler_name, linker_name, linker_feature_rules, compilers)
 
     def get_compiler_specific_override(self, profile_name: str, project_type_name: str, compiler_name: str, compiler_feature_rules : FeatureRuleNodeList, linkers: dict[str, LinkerNode]):
         specific_override = self.profile_overrides.get(profile_name)

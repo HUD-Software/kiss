@@ -11,8 +11,6 @@ def test_find_compiler_and_linker():
     linker_name = "link"
     project_type_name = "test"
     profile_name = "asan"
-
-
    
     (compiler_conf, linker_override) = find_compiler_and_linker_specific_overrides(context, target_name, compiler_name, linker_name, project_type_name, profile_name).unwrap()
     print(f"{compiler_name}, {linker_name}, {project_type_name}, {profile_name}")

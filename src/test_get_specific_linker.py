@@ -185,7 +185,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     # project-types:
     project_type_node = create_project_type_override_node([])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
-    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set([])
@@ -202,7 +202,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
 
-    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set(["C1"])
@@ -213,7 +213,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     project_type_node_bin = create_project_type_specific_override_node("bin", None, None)
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
-    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set([])
@@ -234,7 +234,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
     
-    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set(["C1", "LD1"])
@@ -261,7 +261,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
     
-    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set(["LC1", "LD1"])
@@ -303,7 +303,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     project_type_node = create_project_type_override_node([project_type_node_bin])
     project_type_node = project_type_node.resolve_extends(None,{}, {}).unwrap()
 
-    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = project_type_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set(["LC1", "LLD1", "CLC1", "CLD1"])
@@ -354,7 +354,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
     
     project_type_node_ext = project_type_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -370,7 +370,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
 
     project_type_node_ext = project_type_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -386,7 +386,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
 
     project_type_node_ext = project_type_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -398,7 +398,7 @@ def test_get_specific_linker_from_project_type_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
 
     project_type_node_ext = project_type_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -453,7 +453,7 @@ def test_get_specific_linker_from_profile_specific_node():
     # 
     profile_node = create_profile_node("debug", None, None, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.features.values == set([])
@@ -472,7 +472,7 @@ def test_get_specific_linker_from_profile_specific_node():
     linkers_node = create_linker_override_node(flags, None, ld_node)
     profile_node = create_profile_node("debug", None, linkers_node, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set(["LC1", "LLD1"])
@@ -498,7 +498,7 @@ def test_get_specific_linker_from_profile_specific_node():
     compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
     profile_node = create_profile_node("debug", compilers_node, None, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     assert result
     assert result.name == "ld"
     assert result.flags.values == set(["CLC1", "CLD1"])
@@ -531,7 +531,7 @@ def test_get_specific_linker_from_profile_specific_node():
     compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
     profile_node = create_profile_node("debug", compilers_node, linkers_node, None)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -554,7 +554,7 @@ def test_get_specific_linker_from_profile_specific_node():
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", None, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -585,7 +585,7 @@ def test_get_specific_linker_from_profile_specific_node():
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", None, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -623,7 +623,7 @@ def test_get_specific_linker_from_profile_specific_node():
     project_types_node = create_project_type_override_node([bin_node])
     profile_node = create_profile_node("debug", None, None, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -671,7 +671,7 @@ def test_get_specific_linker_from_profile_specific_node():
     profile_node = create_profile_node("debug", None, debug_linkers_node, project_types_node)
     profile_node = profile_node.resolve_extends(None, {}, {}).unwrap()
 
-    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     
     assert result
     assert result.name == "ld"
@@ -725,7 +725,7 @@ def test_get_specific_linker_from_profile_specific_node():
     profile_node = create_profile_node("debug", debug_compilers_node, None, project_types_node)
     profile_node_ext = profile_node.resolve_extends(None, {}, {}).unwrap()
 
-    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     
     assert result
     assert result.name == "ld"
@@ -788,28 +788,28 @@ def test_get_specific_linker_from_profile_specific_node():
     profile_node_ext = profile_node.resolve_extends(None, {}, {}).unwrap()
 
     # Check "ld"
-    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
     
     assert result
     assert result.name == "ld"
     assert result.features.values == set(["BCLD1", "BCLC1", "BLLD1", "BLC1", "CLC1", "CLD1", "LC1", "LLD1"])
 
     # Check "unkown" linker
-    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "unkown", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("bin", "gcc", "unkown", FeatureRuleNodeList(), {}).unwrap()
         
     assert result
     assert result.name == "unkown"
     assert result.features.values == set(["LC1", "CLC1", "BCLC1", "BLC1"])
 
     # Check "unkown" compiler
-    result = profile_node_ext.get_linker_specific_override("bin", "unkown", "ld", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("bin", "unkown", "ld", FeatureRuleNodeList(), {}).unwrap()
         
     assert result
     assert result.name == "ld"
     assert result.features.values == set(["LC1", "LLD1", "BLC1", "BLLD1"])
 
     # Check "unkown" linker and "unkown" compiler
-    result = profile_node_ext.get_linker_specific_override("bin", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("bin", "unkown", "unkown", FeatureRuleNodeList(), {}).unwrap()
         
     assert result
     assert result.name == "unkown"
@@ -817,7 +817,7 @@ def test_get_specific_linker_from_profile_specific_node():
 
 
     # Check "unkown" linker and "unkown" compiler and "unkown" project type
-    result = profile_node_ext.get_linker_specific_override("unkown", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+    result = profile_node_ext.get_linker_specific_override("unkown", "unkown", "unkown", FeatureRuleNodeList(), {}).unwrap()
         
     assert result
     assert result.name == "unkown"
@@ -832,7 +832,7 @@ def test_get_specific_linker_from_profile_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
     
     project_type_node_ext = profile_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -847,7 +847,7 @@ def test_get_specific_linker_from_profile_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
     
     project_type_node_ext = profile_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -862,7 +862,7 @@ def test_get_specific_linker_from_profile_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
     
     project_type_node_ext = profile_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -877,7 +877,7 @@ def test_get_specific_linker_from_profile_specific_node():
     all_linkers = {ld_linker.name: ld_linker}
     
     project_type_node_ext = profile_node.resolve_extends(None, all_linkers, {}).unwrap()
-    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+    result = project_type_node_ext.get_linker_specific_override("bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
     assert result
     assert result.name == "ld"
@@ -967,7 +967,7 @@ def test_get_specific_linker_from_target_specific_node():
   #   - x86_64-unknown-linux-gnu:
   target_node = create_target_node("x86_64-unknown-linux-gnu", None, None, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
   assert result.name == "ld"
@@ -988,7 +988,7 @@ def test_get_specific_linker_from_target_specific_node():
   linkers_node = create_linker_override_node(flags, None, ld_node)
   target_node = create_target_node("x86_64-unknown-linux-gnu", None, linkers_node, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
   assert result.name == "ld"
@@ -1015,7 +1015,7 @@ def test_get_specific_linker_from_target_specific_node():
   compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
   target_node = create_target_node("x86_64-unknown-linux-gnu", compilers_node, None, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
   assert result
   assert result.name == "ld"
   assert result.flags.values == set(["CLC1", "CLD1"])
@@ -1049,7 +1049,7 @@ def test_get_specific_linker_from_target_specific_node():
   compilers_node = create_compiler_override_node(common_compiler_specific, [gcc_node])
   target_node = create_target_node("x86_64-unknown-linux-gnu", compilers_node, linkers_node, None, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
   assert result.name == "ld"
@@ -1089,7 +1089,7 @@ def test_get_specific_linker_from_target_specific_node():
   project_types_node = create_project_type_override_node([bin_node])
   target_node = create_target_node("x86_64-unknown-linux-gnu", None, None, project_types_node, None)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
   assert result.name == "ld"
@@ -1165,7 +1165,7 @@ def test_get_specific_linker_from_target_specific_node():
   # x86_64-unknown-linux-gnu:
   target_node = create_target_node("x86_64-unknown-linux-gnu", None, None, None, profile_node)
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
   assert result
   assert result.name == "ld"
@@ -1294,7 +1294,7 @@ def test_get_specific_linker_from_target_specific_node():
   # x86_64-unknown-linux-gnu:
   target_node = create_target_node("x86_64-unknown-linux-gnu", target_compilers_node, target_linkers_node, target_project_types_node, target_profile_node )
   target_node_ext = target_node.resolve_extends(None, {}, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", FeatureRuleNodeList(), {}).unwrap()
 
    # Check "ld"
   assert result
@@ -1305,7 +1305,7 @@ def test_get_specific_linker_from_target_specific_node():
                                         "CLC1", "CLD1"])
 
   # Check "unkown" linker
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "unkown", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "unkown", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
   assert result.name == "unkown"
@@ -1315,7 +1315,7 @@ def test_get_specific_linker_from_target_specific_node():
                                         "CLC1"])
 
   # Check "unkown" compiler
-  result = target_node_ext.get_linker_specific_override("debug","bin", "unkown", "ld", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug","bin", "unkown", "ld", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
   assert result.name == "ld"
@@ -1325,7 +1325,7 @@ def test_get_specific_linker_from_target_specific_node():
                                         "LC1", "LLD1"])
 
   # Check "unkown" linker and "unkown" compiler
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "unkown", "unkown", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
   assert result.name == "unkown"
@@ -1336,7 +1336,7 @@ def test_get_specific_linker_from_target_specific_node():
 
 
   # Check "unkown" linker, "unkown" compiler and "unkown" project type
-  result = target_node_ext.get_linker_specific_override("debug", "unkown", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "unkown", "unkown", "unkown", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
   assert result.name == "unkown"
@@ -1345,7 +1345,7 @@ def test_get_specific_linker_from_target_specific_node():
 
 
   # Check "unkown" profile, "unkown" linker, "unkown" compiler and "unkown" project type
-  result = target_node_ext.get_linker_specific_override("unkown", "unkown", "unkown", "unkown", FeatureRuleNodeList()).unwrap()
+  result = target_node_ext.get_linker_specific_override("unkown", "unkown", "unkown", "unkown", FeatureRuleNodeList(), {}).unwrap()
       
   assert result
   assert result.name == "unkown"
@@ -1361,7 +1361,7 @@ def test_get_specific_linker_from_target_specific_node():
   all_linkers = {ld_linker.name: ld_linker}
   
   target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
   
 
   assert result
@@ -1380,7 +1380,7 @@ def test_get_specific_linker_from_target_specific_node():
   all_linkers = {ld_linker.name: ld_linker}
   
   target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
   
 
   assert result
@@ -1399,7 +1399,7 @@ def test_get_specific_linker_from_target_specific_node():
   all_linkers = {ld_linker.name: ld_linker}
   
   target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
   
 
   assert result
@@ -1419,7 +1419,7 @@ def test_get_specific_linker_from_target_specific_node():
   all_linkers = {ld_linker.name: ld_linker}
   
   target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
   
 
   assert result
@@ -1438,7 +1438,7 @@ def test_get_specific_linker_from_target_specific_node():
   all_linkers = {ld_linker.name: ld_linker}
   
   target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
   assert result
   assert result.name == "ld"
@@ -1456,7 +1456,7 @@ def test_get_specific_linker_from_target_specific_node():
   all_linkers = {ld_linker.name: ld_linker}
   
   target_node_ext = target_node.resolve_extends(None, all_linkers, {}).unwrap()
-  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list).unwrap()
+  result = target_node_ext.get_linker_specific_override("debug", "bin", "gcc", "ld", ld_linker.feature_rule_list, {}).unwrap()
 
   assert result
   assert result.name == "ld"

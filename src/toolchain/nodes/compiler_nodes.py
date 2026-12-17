@@ -167,17 +167,30 @@ class CompilersOverrideNode:
       self.common_compiler = CompilerSpecificOverrideNode("")
       self.compiler_overrides = dict[str, CompilerSpecificOverrideNode]()
 
-    def get_compiler_specific_override(self, name: str) -> CompilerSpecificOverrideNode:
-        # Return the specific override if it exists, otherwise return a copy of the common_compiler with the name set
-        specific_override = self.compiler_overrides.get(name)
+    def get_compiler_specific_override(self, compiler_name: str, compilers: dict[str, CompilerNode]) -> CompilerSpecificOverrideNode:
+        # Return the specific override if it exists
+        specific_override = self.compiler_overrides.get(compiler_name)
         if specific_override:
             return specific_override
+
+        # If we don't have the specific find one of the parent
+        compiler = compilers.get(compiler_name)
+        while compiler:
+            if compiler.extends:
+                specific_override = self.compiler_overrides.get(compiler.extends)
+                if specific_override:
+                    return specific_override
+                compiler = compilers.get(compiler.extends)
+            
+        # We don't have any compiler with this name or a parent
+        # Return a copy of the common_compiler with the name set
+        # We apply the common configuration for all compiler if we don't find it
         common = copy.deepcopy(self.common_compiler)
-        common.name = name
+        common.name = compiler_name
         return common
 
-    def get_linker_specific_override(self, compiler_name: str, linker_name: str) -> LinkerSpecificOverrideNode:
-        compiler_override = self.get_compiler_specific_override(compiler_name)
+    def get_linker_specific_override(self, compiler_name: str, linker_name: str, compilers: dict[str, CompilerNode]) -> LinkerSpecificOverrideNode:
+        compiler_override = self.get_compiler_specific_override(compiler_name, compilers)
         return compiler_override.get_linker_specific_override(linker_name)
     
     def resolve_extends(self, parent: CompilersOverrideNode | None,  compilers : dict[str, CompilerNode], linkers : dict[str, LinkerNode]) -> Result[CompilersOverrideNode, ValidationError]:

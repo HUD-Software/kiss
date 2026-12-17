@@ -12,12 +12,15 @@ The resolver itself is now only responsible for:
 All merge semantics live in the Property subclasses (node.py).
 """
 
+import copy
 from operator import index
 from os import name
 from typing import Callable
 
 from result import Result, Ok, Err
+from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
 from toolchain.nodes.feature_node import ValidationError
+from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode
 
 
 class ExtendResolver:

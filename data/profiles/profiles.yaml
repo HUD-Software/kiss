@@ -43,7 +43,7 @@ profiles:
         enable-features: [OPT_LEVEL_0, WINDOWS_DLL_RUNTIME_DEBUG]
         linkers:
           enable-features: [ENABLE_INCREMENTAL_LINK]
-      gcc: 
+      gcc:
         enable-features: [OPT_LEVEL_0]
     project-types:
       dyn:

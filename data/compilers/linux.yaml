@@ -30,10 +30,8 @@ compilers:
         linkers:
           enable-features: [REMOVE_DEAD_CODE]
           gnu-linker:
-            feature-list:
-              - name: YOLO
-                flags: [-yolo]
-              
+            enable-features: [YOLO]
+
       # Warnings
       - name: WARNING_BASE
         description: Default warning level

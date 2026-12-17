@@ -76,10 +76,10 @@ def _(box_name: str, linker_node: LinkerSpecificOverrideNode, ignore_empty: bool
     box = Box(box_name)
     box_str_list("flags",linker_node.flags, ignore_empty, box)
     box_str_list("features", linker_node.features, ignore_empty, box)
-    feature_list_box = to_box("feature-list", linker_node.feature_list, ignore_empty, box)
-    box.inner_boxes.append(feature_list_box)
-    feature_rule_list_box = to_box("feature-rules", linker_node.feature_rule_list, ignore_empty, box)
-    box.inner_boxes.append(feature_rule_list_box)
+    # feature_list_box = to_box("feature-list", linker_node.feature_list, ignore_empty, box)
+    # box.inner_boxes.append(feature_list_box)
+    # feature_rule_list_box = to_box("feature-rules", linker_node.feature_rule_list, ignore_empty, box)
+    # box.inner_boxes.append(feature_rule_list_box)
     return box
 
 @register_box(LinkersOverrideNode)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import copy
 from result import Result, Ok, Err
-from toolchain.nodes.feature_node import FeatureArgsNode, FeatureNode, FeatureNodeList, FeatureRuleNodeList, FeatureStrList, InvalidExtends, ValidationError, resolve_extends_feature_list
+from toolchain.nodes.feature_node import FeatureArgsNode, FeatureNode, FeatureNodeList, FeatureRuleNodeList, FeatureStrList, InvalidExtends, MissingFeature, ValidationError, resolve_extends_feature_list
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from toolchain.nodes.property import StrList, resolve_extends_str_list
 
@@ -96,7 +96,31 @@ class CompilerSpecificOverrideNode:
 
     def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
         return self.linker_overrides.get_linker_specific_override(name)
+    
+    def resolve_feature_dependencies(self, compiler : CompilerNode) -> Result[FeatureStrList, ValidationError]:
+        assert self.name == compiler.name
 
+        result = FeatureStrList()
+        pending = list(self.features.values)
+
+        while pending:
+            feature_name = pending.pop()
+            if feature_name in result.values:
+                continue  # already resolved (also protects against cycles)
+
+            # Find the feature in the compiler
+            feature = compiler.feature_list.get_by_name(feature_name)
+            if not feature:
+                return Err(MissingFeature(feature_name, compiler.name))
+
+            # Add this feature
+            result.values.add(feature_name)
+
+            # Queue its dependencies, they may bring their own
+            pending.extend(feature.features.values)
+
+        return Ok(result)
+    
     def resolve_extends(self, parent: CompilerSpecificOverrideNode | None, compiler_feature_rules: FeatureRuleNodeList, linkers : dict[str, LinkerNode]) -> Result[CompilerSpecificOverrideNode, ValidationError]:
         # Only compiler with same name can be extended, otherwise it's an error
         if parent:

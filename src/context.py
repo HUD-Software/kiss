@@ -43,15 +43,10 @@ class KissContext:
     def known_project(self) -> list[str]:
         """All project names declared in kiss.yaml."""
         return self.kiss_data.get("project-types", [])
-        
-    def project_names(self) -> list[str]:
-        """All project names declared in kiss.yaml."""
-        names = []
-        for ptype in self.known_project_types():
-            for entry in self.kiss_data.get(ptype.name, []):
-                names.append(entry["name"])
-        return names
-
+    
+    def project_names(self, ignore_abstract: bool = False) -> list[str]:
+        return [p.name for p in self.known_project_types(ignore_abstract)]
+    
     def get_project_type(self, name: str | None) -> ProjectTypeNode | None:
          return next((c for c in self.project_types.values() if c.name == name), None)
 
@@ -60,13 +55,8 @@ class KissContext:
 
     # ── Targets ───────────────────────────────────────────────────────
 
-
-    def target_names(self) -> list[str]:
-        names = []
-        for ptype in self.known_targets():
-            for entry in self.kiss_data.get(ptype.name, []):
-                names.append(entry["name"])
-        return names
+    def target_names(self, ignore_abstract: bool = False) -> list[str]:
+            return [p.name for p in self.known_targets(ignore_abstract)]
     
     def known_targets(self, ignore_abstract: bool = False) -> list[TargetNode]:
         return [t for t in self.targets.values() if not (t.is_abstract and ignore_abstract)]
@@ -79,8 +69,8 @@ class KissContext:
     
     # ── Profiles ───────────────────────────────────────────────────────    
 
-    def profile_names(self) -> list[str]:
-        return [p.name for p in self.known_profiles()]
+    def profile_names(self, ignore_abstract: bool = False) -> list[str]:
+        return [p.name for p in self.known_profiles(ignore_abstract)]
 
     def known_profiles(self, ignore_abstract: bool = False) -> list[ProfileNode]:    
         return [p for p in self.profiles.values() if not (p.is_abstract and ignore_abstract)]
@@ -93,8 +83,8 @@ class KissContext:
     
     # ── Compilers ───────────────────────────────────────────────────────
 
-    def compiler_names(self) -> list[str]:
-        return [c.name for c in self.known_compilers()]
+    def compiler_names(self, ignore_abstract: bool = False) -> list[str]:
+        return [c.name for c in self.known_compilers(ignore_abstract)]
 
     def known_compilers(self, ignore_abstract: bool = False) -> list[CompilerNode]:
         return [ c for c in self.compilers.values() if not (c.is_abstract and ignore_abstract)]
@@ -111,8 +101,8 @@ class KissContext:
     
     # ── Linkers ───────────────────────────────────────────────────────
     
-    def linker_names(self) -> list[str]:
-        return [l.name for l in self.known_linkers()]
+    def linker_names(self, ignore_abstract: bool = False) -> list[str]:
+        return [l.name for l in self.known_linkers(ignore_abstract)]
     
     def known_linkers(self, ignore_abstract: bool = False) -> list[LinkerNode]:
         return [l for l in self.linkers.values() if not (l.is_abstract and ignore_abstract)]
@@ -157,30 +147,9 @@ def load_dir(directory: Path, loader: Callable[[str], dict[str, T]]) -> dict[str
             items[name] = node
     return items
 
-def resolve_context(context: KissContext, target_name: str,  compiler_name: str, linker_name: str, project_type_name: str, profile_name: str):
-    # We must find a way to retrieves feature rules and feature list with the parameters
-    # After that, we must extends linkers with thoses new feature rules and feature list
-    # We have now the linker that contains all feature rules and feature list that are present in all target/profile/project type/compiler
-    
-
-    linkers = ExtendResolver(context.linkers).resolve_extends(lambda node, parent: node.resolve_extends(parent)).unwrap()
-    compilers = ExtendResolver(context.compilers).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers)).unwrap()
-    project_types = ExtendResolver(context.project_types).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
-    profiles = ExtendResolver(context.profiles).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
-    targets = ExtendResolver(context.targets).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)).unwrap()
-
-    return KissContext(
-        directory     = context.directory,
-        kiss_data     = context.kiss_data,
-        linkers       = linkers,
-        compilers     = compilers,
-        project_types = project_types,
-        profiles      = profiles,
-        targets       = targets,
-    )
 
 
-def load_context(directory: str) -> KissContext:
+def load_context(directory: str) -> Result[KissContext, ContextError]:
     project_dir = Path(directory).resolve()
     src_dir     = Path(__file__).parent
     data_dir    = src_dir.parent / "data"
@@ -198,7 +167,7 @@ def load_context(directory: str) -> KissContext:
         with open(kiss_yaml, encoding="utf-8") as f:
             kiss_data = yaml.safe_load(f) or {}
 
-    return KissContext(
+    context = KissContext(
         directory     = project_dir,
         kiss_data     = kiss_data,
         linkers       = linkers,
@@ -207,15 +176,92 @@ def load_context(directory: str) -> KissContext:
         profiles      = profiles,
         targets       = targets,
     )
+    return extend_context(context)
 
 @dataclass(frozen=True, slots=True)
 class NotFound:
     name: str
 
     def __str__(self) -> str:
-        return (f"{self.name} not found.")
+        return (f"'{self.name}' not found.")
+    
+@dataclass(frozen=True, slots=True)
+class IncompatibleLinker:
+    linker_name: str
+    compiler_name: str
 
-def find_compiler_and_linker_specific_overrides(context: KissContext, target_name: str, compiler_name: str, linker_name: str, project_type_name: str, profile_name: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ValidationError | NotFound]:
+    def __str__(self) -> str:
+        return (f"Linker '{self.linker_name}' is not compatible with compiler '{self.compiler_name}'.")
+
+@dataclass(frozen=True, slots=True)
+class Abstract:
+    name: str
+    possiblities : list[str]
+
+    def __str__(self) -> str:
+        return (f"'{self.name}' is abstract. You can use '{self.possiblities}'")
+    
+type ContextError = ValidationError | NotFound | IncompatibleLinker | Abstract
+
+
+def extend_context(context: KissContext) -> Result[KissContext, ContextError]:
+
+    match ExtendResolver(context.linkers).resolve_extends(lambda node, parent: node.resolve_extends(parent)):
+        case Err() as err:
+            return err
+        case Ok(value):
+            linkers = value
+
+    match ExtendResolver(context.compilers).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers)):
+        case Err() as err:
+            return err
+        case Ok(value):
+            compilers = value
+    match ExtendResolver(context.project_types).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)):
+        case Err() as err:
+            return err
+        case Ok(value):
+            project_types = value
+    match ExtendResolver(context.profiles).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)):
+        case Err() as err:
+            return err
+        case Ok(value):
+            profiles = value
+    match ExtendResolver(context.targets).resolve_extends(lambda node, parent: node.resolve_extends(parent, linkers, compilers)):
+        case Err() as err:
+            return err
+        case Ok(value):
+            targets = value
+
+    return Ok(KissContext(
+        directory     = context.directory,
+        kiss_data     = context.kiss_data,
+        linkers       = linkers,
+        compilers     = compilers,
+        project_types = project_types,
+        profiles      = profiles,
+        targets       = targets,
+    ))
+
+
+def find_compiler_and_linker_specific_overrides(context: KissContext, target_name: str, compiler_name: str, linker_name: str, project_type_name: str, profile_name: str) -> Result[tuple[CompilerSpecificOverrideNode, LinkerSpecificOverrideNode], ContextError]:
+    # find the linker
+    linker = context.get_linker(linker_name)
+    linker_feature_rule_list = linker.feature_rule_list if linker else FeatureRuleNodeList()
+    if linker.is_abstract:
+        return Err(Abstract(linker_name, context.linker_names(True)))
+    
+    # find the compiler
+    compiler = context.get_compiler(compiler_name)
+    compiler_feature_rule_list = compiler.feature_rule_list if compiler else FeatureRuleNodeList()
+    if compiler.is_abstract:
+        return Err(Abstract(compiler_name, context.compiler_names(True)))
+    
+    # Check that linker is compatible with the compiler
+    if linker.name not in compiler.supported_linkers.values:
+        return Err(IncompatibleLinker(linker_name, compiler_name))
+
+
     # find target node
     target_node = context.get_target(target_name)
     if not target_node:
@@ -242,13 +288,7 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, target_nam
     if not profile_node:
         return Err(NotFound(f"Profile '{profile_name}'"))
     
-    # find the linker
-    linker = context.get_linker(linker_name)
-    linker_feature_rule_list = linker.feature_rule_list if linker else FeatureRuleNodeList()
-
-    # find the compiler
-    compiler = context.get_compiler(compiler_name)
-    compiler_feature_rule_list = compiler.feature_rule_list if compiler else FeatureRuleNodeList()
+    
 
     # We have everyhing
     # We extends the compiler and the linker with the project type node linkers and compilers if any
@@ -286,10 +326,16 @@ def find_compiler_and_linker_specific_overrides(context: KissContext, target_nam
         case Ok(value):
             linker_conf =value
 
-    # match linker_conf.resolve_feature_dependencies(linker):
-    #     case Err() as err:
-    #         return err
-    #     case  Ok(value):
-    #         linker_conf = value
+    ## Resolve compiler feature dependencies
+    match compiler_conf.resolve_feature_dependencies(compiler):
+        case Err() as  err:
+            return err
+        case Ok(value):
+            compiler_conf.features = value
+    match linker_conf.resolve_feature_dependencies(linker):
+        case Err() as err:
+            return err
+        case  Ok(value):
+            linker_conf.features = value
     
     return Ok((compiler_conf, linker_conf))

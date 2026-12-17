@@ -13,6 +13,7 @@ from cli.commands.generate import generate_cmd
 from cli.commands.build    import build_cmd
 from cli.commands.run      import run_cmd
 from cli.commands.list.list     import list_app
+from result import Err, Ok
 app = typer.Typer(
     name="kiss",
     help="Kiss — a cargo-like build tool for C++",
@@ -34,7 +35,12 @@ def main_callback(
     """Kiss — a cargo-like build tool for C++"""
     from context import load_context
     ctx.ensure_object(dict)
-    ctx.obj["ctx"] = load_context(directory)
+    match load_context(directory):
+        case Ok(value):
+            ctx.obj["ctx"] = value
+        case Err(error):
+            typer.secho(f"Error: {error}", fg=typer.colors.RED, bold=True, err=True)
+            raise typer.Exit(1)
 
 
 app.add_typer(list_app, name="list")

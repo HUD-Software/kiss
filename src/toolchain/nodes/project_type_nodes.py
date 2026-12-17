@@ -2,7 +2,7 @@ from __future__ import annotations
 import copy
 from result import Err, Ok, Result
 from toolchain.nodes.compiler_nodes import CompilerNode, CompilerSpecificOverrideNode, CompilersOverrideNode
-from toolchain.nodes.feature_node import FeatureRuleNodeList, ValidationError
+from toolchain.nodes.feature_node import FeatureNodeList, FeatureRuleNodeList, ValidationError
 from toolchain.nodes.linker_nodes import LinkerNode, LinkerSpecificOverrideNode, LinkersOverrideNode
 from .property import Property, PropertyDict
 
@@ -112,7 +112,7 @@ class ProjectTypeSpecificOverrideNode:
 
     def __hash__(self):
         return hash(self.name)
-
+    
     def get_linker_specific_override(self, compiler_name: str, linker_name:str, linker_feature_rules : FeatureRuleNodeList) -> Result[LinkerSpecificOverrideNode, ValidationError]:
         """ We must get the linker specifics in the following priority order:
                 1- project-types.linkers

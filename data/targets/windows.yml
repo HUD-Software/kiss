@@ -89,6 +89,7 @@ targets:
     compilers:
       clangcl:
         feature-list:
+          # If we enable ASAN, we must link msvcrt.lib
           - name: ASAN
             linkers:
               enable-features: [LINK:msvcrt.lib]
@@ -107,6 +108,7 @@ targets:
     compilers:
       clangcl:
         feature-list:
+          # If we enable ASAN, we must link msvcrt.lib
           - name: ASAN
             linkers:
               enable-features: [LINK:msvcrt.lib]

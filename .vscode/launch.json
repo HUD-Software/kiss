@@ -12,9 +12,9 @@
                 "-d",
                 "tests",
                 "list",
-                "compilers",
+                "linkers",
                 "--name",
-                "gnu-generic-compiler",
+                "ld",
                 "--mode",
                 "boxed"
             ],

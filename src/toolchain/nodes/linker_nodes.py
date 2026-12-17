@@ -37,6 +37,7 @@ class LinkerNode:
         return hash(self.name)
     
     def resolve_extends(self, parent: LinkerNode) -> Result[LinkerNode, ValidationError]:
+        # Create a new LinkerNode that will contains extended feature list and feature rules
         result = LinkerNode(self.name)
         result.is_abstract = self.is_abstract
         result.extends = self.extends   
@@ -57,10 +58,15 @@ class LinkerNode:
                     result.feature_list = feature_list
         return Ok(result)
 
-    def extends_with_linker_specific(self, specific: LinkerSpecificOverrideNode) -> Result[LinkerNode, ValidationError]:
+    def extends_feature_rule_and_feature_list_with_linker_specific(self, specific: LinkerSpecificOverrideNode) -> Result[LinkerNode, ValidationError]:
+        if specific.name != self.name:
+            return Err(InvalidExtends(specific.name, self.name))
+        
         result = LinkerNode(self.name)
         result.is_abstract = self.is_abstract
-        result.extends = self.extends 
+        result.extends = self.extends
+
+        result.feature_rule_list = specific.feature_rule_list.resolve_extends(self.feature_rule_list)
         match specific.feature_list.resolve_extends(self.feature_list, result.feature_rule_list):
             case Err() as err:
                 return err
@@ -86,8 +92,6 @@ class LinkerSpecificOverrideNode:
         self.name = name
         self.flags = StrList()
         self.features = FeatureStrList ()
-        self.feature_list = FeatureNodeList()
-        self.feature_rule_list = FeatureRuleNodeList()
         
     def __eq__(self, other):
         if not isinstance(other, LinkerSpecificOverrideNode):
@@ -110,32 +114,33 @@ class LinkerSpecificOverrideNode:
         match resolve_extends_feature_list(self.features,parent_features, linker_feature_rules):
             case Err() as err:
                 return err
-            case Ok(feature_list):
-                result.features = feature_list
+            case Ok(features):
+                result.features = features
         return Ok(result)
 
-    # def resolve_feature_dependencies(self, linker : LinkerNode) -> Result[LinkerSpecificOverrideNode, ValidationError]:
-    #     assert self.name == linker.name
+    def resolve_feature_dependencies(self, linker : LinkerNode) -> Result[FeatureStrList, ValidationError]:
+        assert self.name == linker.name
 
-    #     feature_to_resolve = FeatureStrList()
-    #     pending = list(self.features.values)
+        result = FeatureStrList()
+        pending = list(self.features.values)
 
-    #     while pending:
-    #         feature_name = pending.pop()
-    #         if feature_name in feature_to_resolve.values:
-    #             continue  # already resolved (also protects against cycles)
+        while pending:
+            feature_name = pending.pop()
+            if feature_name in result.values:
+                continue  # already resolved (also protects against cycles)
 
-    #         # Find the feature in the linker
-    #         feature = linker.feature_list.get_by_name(feature_name)
-    #         if not feature:
-    #             return Err(MissingFeature(feature_name, linker.name))
+            # Find the feature in the linker
+            feature = linker.feature_list.get_by_name(feature_name)
+            if not feature:
+                return Err(MissingFeature(feature_name, linker.name))
 
-    #         # Add this feature
-    #         feature_to_resolve.values.add(feature_name)
+            # Add this feature
+            result.values.add(feature_name)
 
-    #         # Queue its dependencies, they may bring their own
-    #         pending.extend(feature.features.values)
+            # Queue its dependencies, they may bring their own
+            pending.extend(feature.features.values)
 
+        return Ok(result)
 
 
 class LinkersOverrideNode:
@@ -156,16 +161,15 @@ class LinkersOverrideNode:
     def __init__(self):
         self.common_linker = LinkerSpecificOverrideNode("")
         self.linker_overrides = dict[str, LinkerSpecificOverrideNode]()
-    
-    def get_linker_specific_override(self, name: str) -> LinkerSpecificOverrideNode:
+
+    def get_linker_specific_override(self, linker_name: str) -> LinkerSpecificOverrideNode:
         # Return the specific override if it exists, otherwise return a copy of the common_linker with the name set
-        specific_override = self.linker_overrides.get(name)
+        specific_override = self.linker_overrides.get(linker_name)
         if specific_override:
             return specific_override
         common = copy.deepcopy(self.common_linker)
-        common.name = name
+        common.name = linker_name
         return common
-
 
     def resolve_extends(self, parent: LinkersOverrideNode | None,  linkers : dict[str, LinkerNode]) -> Result[LinkersOverrideNode, ValidationError]:
         result = LinkersOverrideNode()
@@ -259,7 +263,7 @@ class LinkersOverrideNode:
         # Résolution du common
         match self.common_linker.resolve_extends(
             parent.common_linker if parent else None, FeatureRuleNodeList()
-        ):
+        ): 
             case Err() as err:
                 return err
             case Ok(value):
